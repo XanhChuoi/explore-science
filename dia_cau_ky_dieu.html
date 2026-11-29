@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <title>Địa Cầu Kỳ Diệu - Wonder Globe</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Baloo 2 (Headings/Buttons) & Nunito (Body) with full Vietnamese support -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- TopoJSON Client & Globe.gl (includes Three.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.32.1/dist/globe.gl.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #1a3a6e;
+            font-family: 'Nunito', sans-serif;
+            color: #1e293b;
+            user-select: none;
+        }
+
+        h1, h2, h3, button, .font-display {
+            font-family: 'Baloo 2', cursive, sans-serif;
+        }
+
+        /* Cheerful fairy-tale sky gradient background */
+        #globe-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+            background: radial-gradient(circle at 50% 35%, #4fd1c5 0%, #2b6cb0 46%, #1a3a6e 100%);
+        }
+
+        /* 2.5D Toy-style Rounded Panels */
+        .toy-panel {
+            background: #FFFDF7;
+            border: 3px solid #ffffff;
+            border-radius: 26px;
+            box-shadow: 0 7px 0 rgba(26, 58, 110, 0.28), 0 14px 30px rgba(15, 39, 82, 0.25);
+        }
+
+        .toy-glass-bar {
+            background: rgba(255, 253, 247, 0.94);
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            box-shadow: 0 6px 0 rgba(26, 58, 110, 0.25), 0 12px 24px rgba(15, 39, 82, 0.22);
+        }
+
+        /* 2.5D Pressable Toy Buttons */
+        .toy-btn {
+            background: #FFFDF7;
+            border: 3px solid #ffffff;
+            border-radius: 20px;
+            color: #1e3a8a;
+            box-shadow: 0 5px 0 #cbd5e1, 0 8px 16px rgba(15, 39, 82, 0.2);
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background 0.2s ease;
+            cursor: pointer;
+        }
+        .toy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #cbd5e1, 0 12px 20px rgba(15, 39, 82, 0.24);
+        }
+        .toy-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #cbd5e1, 0 3px 8px rgba(15, 39, 82, 0.18);
+        }
+
+        .toy-btn-sky {
+            background: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 5px 0 #0284c7, 0 8px 16px rgba(2, 132, 199, 0.28);
+        }
+        .toy-btn-sky:hover {
+            background: #0ea5e9;
+            box-shadow: 0 7px 0 #0284c7, 0 12px 20px rgba(2, 132, 199, 0.32);
+        }
+        .toy-btn-sky:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #0284c7;
+        }
+
+        .toy-btn-amber {
+            background: #fbbf24;
+            color: #78350f;
+            box-shadow: 0 5px 0 #d97706, 0 8px 16px rgba(217, 119, 6, 0.28);
+        }
+        .toy-btn-amber:hover {
+            background: #f59e0b;
+            box-shadow: 0 7px 0 #b45309;
+        }
+        .toy-btn-amber:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #b45309;
+        }
+
+        .toy-btn-pink {
+            background: #f472b6;
+            color: #ffffff;
+            box-shadow: 0 5px 0 #db2777, 0 8px 16px rgba(219, 39, 119, 0.28);
+        }
+        .toy-btn-pink:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #db2777;
+        }
+
+        /* Mode Switcher Buttons */
+        .mode-btn {
+            border-radius: 9999px;
+            border: 2.5px solid transparent;
+            color: #475569;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+        .mode-btn:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            border-color: #ffffff;
+            color: #ffffff;
+            box-shadow: 0 4px 0 #4338ca, 0 6px 14px rgba(99, 102, 241, 0.35);
+            transform: translateY(-2px);
+        }
+        .mode-btn.active:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #4338ca;
+        }
+
+        /* Filter pills in Mode 2 & Ocean pills in Mode 3 */
+        .filter-pill-25d {
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+            cursor: pointer;
+        }
+        .filter-pill-25d:active {
+            transform: translateY(3px);
+        }
+
+        /* Info Card slide animation */
+        #info-card {
+            transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.3s ease;
+        }
+        #info-card.hidden-card {
+            transform: translateX(118%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        @media (max-width: 767px) {
+            #info-card.hidden-card {
+                transform: translateY(118%);
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* Search drawer animation */
+        #search-drawer {
+            transition: transform 0.3s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.25s ease;
+        }
+        #search-drawer.closed {
+            transform: translateY(-10px) scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Custom sleek scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 99px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 99px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Soundwave animation for voice button */
+        @keyframes soundbar {
+            0%, 100% { height: 5px; }
+            50% { height: 16px; }
+        }
+        .sound-bars span {
+            display: inline-block;
+            width: 3.5px;
+            height: 6px;
+            background: #ffffff;
+            border-radius: 99px;
+            margin: 0 1px;
+        }
+        .speaking .sound-bars span:nth-child(1) { animation: soundbar 0.55s infinite 0.0s; }
+        .speaking .sound-bars span:nth-child(2) { animation: soundbar 0.55s infinite 0.15s; }
+        .speaking .sound-bars span:nth-child(3) { animation: soundbar 0.55s infinite 0.3s; }
+
+        /* 2.5D Planted National Flag on Clicked Territory */
+        @keyframes plantFlag {
+            0%   { transform: translate(-50%, -170%) scale(0.4); opacity: 0; }
+            55%  { transform: translate(-50%, -92%) scale(1.16, 0.88); opacity: 1; }
+            78%  { transform: translate(-50%, -106%) scale(0.95, 1.06); }
+            100% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+        }
+        @keyframes waveFlag {
+            0%, 100% { transform: skewY(0deg) rotate(0deg) scaleX(1); }
+            25%      { transform: skewY(-5deg) rotate(-2deg) scaleX(0.96); }
+            50%      { transform: skewY(3deg) rotate(2deg) scaleX(1.02); }
+            75%      { transform: skewY(-3deg) rotate(-1deg) scaleX(0.98); }
+        }
+
+        .planted-flag-wrap {
+            position: relative;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transform: translate(-50%, -100%);
+            animation: plantFlag 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            filter: drop-shadow(0 6px 8px rgba(15, 23, 42, 0.45));
+        }
+        .flag-pole-group {
+            position: relative;
+            width: 56px;
+            height: 54px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .flag-pole {
+            position: absolute;
+            left: 16px;
+            bottom: 4px;
+            width: 4px;
+            height: 44px;
+            background: linear-gradient(90deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
+            border-radius: 99px;
+            border: 1px solid #ffffff;
+        }
+        .flag-finial {
+            position: absolute;
+            left: 13px;
+            top: 0px;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 75%, #b45309 100%);
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 3;
+        }
+        .flag-banner {
+            position: absolute;
+            left: 19px;
+            top: 7px;
+            width: 36px;
+            height: 24px;
+            border-radius: 5px;
+            border: 2px solid #ffffff;
+            overflow: hidden;
+            background: #38bdf8;
+            transform-origin: left center;
+            animation: waveFlag 2.2s ease-in-out infinite;
+            box-shadow: 0 3px 6px rgba(15, 23, 42, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 2;
+        }
+        .flag-banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .flag-base {
+            position: absolute;
+            left: 10px;
+            bottom: 0px;
+            width: 16px;
+            height: 8px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 40% 35%, #fde047, #f59e0b);
+            border: 2px solid #ffffff;
+            box-shadow: 0 3px 0 #b45309, 0 5px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Globe HTML Markers (Mode 2 - 2.5D Rounded Pins) */
+        .extreme-marker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            pointer-events: auto;
+            transform: translate(-50%, -100%);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .extreme-marker:hover {
+            transform: translate(-50%, -114%) scale(1.12);
+            z-index: 50;
+        }
+        .extreme-pin {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 11px;
+            border-radius: 9999px;
+            font-family: 'Baloo 2', cursive, sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35), 0 6px 14px rgba(0, 0, 0, 0.35);
+            border: 2.5px solid #ffffff;
+        }
+        .extreme-stem {
+            width: 3px;
+            height: 12px;
+            background: #ffffff;
+            border-radius: 99px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Ocean HTML Labels (Mode 3 - 2.5D Toy Badges) */
+        .ocean-label {
+            pointer-events: auto;
+            cursor: pointer;
+            padding: 7px 15px;
+            border-radius: 9999px;
+            background: rgba(255, 253, 247, 0.94);
+            border: 3px solid #ffffff;
+            color: #0369a1;
+            font-family: 'Baloo 2', cursive, sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            box-shadow: 0 5px 0 #0284c7, 0 8px 18px rgba(3, 105, 161, 0.4);
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translate(-50%, -50%);
+        }
+        .ocean-label:hover, .ocean-label.selected {
+            background: #38bdf8;
+            border-color: #ffffff;
+            color: #ffffff;
+            transform: translate(-50%, -54%) scale(1.12);
+            box-shadow: 0 6px 0 #0369a1, 0 12px 24px rgba(56, 189, 248, 0.55);
+        }
+
+        /* Floating toast notification */
+        #toast {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #toast.hidden-toast {
+            opacity: 0;
+            transform: translate(-50%, 16px);
+            pointer-events: none;
+        }
+
+        /* Bouncy globe loader */
+        @keyframes bounceGlobe {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.06); }
+        }
+        .bounce-globe {
+            animation: bounceGlobe 1.4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Globe Fullscreen Canvas -->
+    <div id="globe-container"></div>
+
+    <!-- Loading Overlay (Cheerful Sky Theme) -->
+    <div id="loading-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-[#1a3a6e] via-[#2b6cb0] to-[#38b2ac] transition-opacity duration-500">
+        <div class="w-24 h-24 mb-4 rounded-full bg-[#FFFDF7] border-4 border-white shadow-[0_8px_0_#0284c7] flex items-center justify-center bounce-globe">
+            <span class="text-5xl">🌍</span>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white drop-shadow mb-1">Địa Cầu Kỳ Diệu</h1>
+        <p id="loading-status" class="text-sm font-bold text-sky-100 bg-white/15 px-4 py-1.5 rounded-full border border-white/30">Đang khởi tạo mô hình 2.5D và tải dữ liệu thế giới...</p>
+    </div>
+
+    <!-- Top-Left Header & Quick Search Toggle -->
+    <header class="fixed top-3.5 left-3.5 sm:top-4 sm:left-4 z-30 flex flex-col gap-2.5 max-w-[calc(100vw-8.5rem)] sm:max-w-sm pointer-events-none">
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+            <div class="toy-panel px-4 py-2 flex items-center gap-2.5">
+                <span class="text-2xl sm:text-3xl leading-none">🌍</span>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-sky-900 leading-tight tracking-tight">Địa Cầu Kỳ Diệu</h1>
+                    <p id="mode-subtitle" class="text-[11px] sm:text-xs font-bold text-sky-600 leading-tight">Chạm vào quốc gia để khám phá</p>
+                </div>
+            </div>
+
+            <!-- Toggle Quick Search / List Button -->
+            <button id="btn-toggle-search" title="Tìm kiếm & Danh sách nhanh" class="toy-btn toy-btn-amber p-3 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Quick Search / List Drawer -->
+        <div id="search-drawer" class="closed toy-panel p-3.5 w-72 sm:w-80 pointer-events-auto">
+            <div class="relative mb-2.5">
+                <input id="search-input" type="text" placeholder="Tìm quốc gia, sông, núi, đại dương..." class="w-full bg-sky-50 border-2 border-sky-200 rounded-2xl pl-9 pr-8 py-2 text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white transition">
+                <svg class="w-4 h-4 text-sky-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+                </svg>
+                <button id="btn-clear-search" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-rose-500 text-sm font-bold">✕</button>
+            </div>
+            <div id="search-results" class="max-h-64 overflow-y-auto custom-scroll space-y-1 pr-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Top-Right Utility Controls -->
+    <div class="fixed top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 flex items-center gap-2">
+        <!-- Ocean Sound Toggle -->
+        <button id="btn-ocean-sound" title="Bật/Tắt tiếng sóng biển (Chế độ Đại dương)" class="toy-btn px-3 py-2.5 sm:px-3.5 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+            <span id="ocean-sound-icon" class="text-base leading-none">🔇</span>
+            <span class="hidden sm:inline" id="ocean-sound-label">Sóng biển</span>
+        </button>
+
+        <!-- Auto-Rotate Toggle -->
+        <button id="btn-auto-rotate" title="Bật/Tắt tự xoay địa cầu" class="toy-btn toy-btn-sky px-3 py-2.5 sm:px-3.5 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hidden sm:inline" id="rotate-label">Tự xoay</span>
+        </button>
+
+        <!-- Reset Camera -->
+        <button id="btn-reset-view" title="Đặt lại góc nhìn toàn cầu" class="toy-btn p-2.5 flex items-center justify-center">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1018 0 9 9 0 00-18 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Mode 2 Filter Bar (Natural Extremes) -->
+    <div id="extremes-filter-bar" class="hidden fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-2 px-3 w-full max-w-2xl pointer-events-auto">
+        <button data-filter="river" class="filter-pill filter-pill-25d active px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-cyan-500 text-white shadow-[0_4px_0_#0e7490]">
+            <span>🌊</span> Sông dài nhất
+        </button>
+        <button data-filter="mountain" class="filter-pill filter-pill-25d active px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-amber-400 text-amber-950 shadow-[0_4px_0_#b45309]">
+            <span>⛰️</span> Núi cao nhất
+        </button>
+        <button data-filter="lake" class="filter-pill filter-pill-25d active px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-sky-500 text-white shadow-[0_4px_0_#0369a1]">
+            <span>💧</span> Hồ rộng nhất
+        </button>
+        <button data-filter="trench" class="filter-pill filter-pill-25d active px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-purple-500 text-white shadow-[0_4px_0_#6b21a8]">
+            <span>🕳️</span> Khe rãnh sâu nhất
+        </button>
+    </div>
+
+    <!-- Mode 3 Quick Ocean Bar -->
+    <div id="oceans-quick-bar" class="hidden fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-2 px-3 w-full max-w-3xl pointer-events-auto">
+        <!-- Populated dynamically -->
+    </div>
+
+    <!-- Right Sliding Info Card (Warm Cream 2.5D Card, Bottom Sheet on Mobile) -->
+    <aside id="info-card" class="hidden-card fixed z-40 bottom-20 left-3 right-3 max-h-[60dvh] md:bottom-auto md:left-auto md:top-20 md:right-4 md:w-[385px] md:max-h-[calc(100dvh-10.5rem)] toy-panel flex flex-col overflow-hidden">
+        <!-- Info Card Header -->
+        <div id="info-header-bar" class="flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 bg-gradient-to-r from-sky-400 to-indigo-400 text-white border-b-4 border-white/60 shrink-0">
+            <div id="info-header-content" class="flex items-center gap-3 min-w-0">
+                <!-- Dynamic header -->
+            </div>
+            <button id="btn-close-card" class="w-9 h-9 rounded-2xl bg-white text-rose-500 hover:bg-rose-50 border-2 border-white shadow-[0_3px_0_rgba(15,23,42,0.2)] active:translate-y-0.5 flex items-center justify-center transition shrink-0" title="Đóng">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Info Card Scrollable Body -->
+        <div id="info-body-content" class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3 text-sm bg-[#FFFDF7]">
+            <!-- Dynamic body -->
+        </div>
+    </aside>
+
+    <!-- Bottom Mode Switcher -->
+    <nav class="fixed bottom-3.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 toy-glass-bar p-1.5 flex items-center gap-1 sm:gap-1.5 max-w-[96vw]">
+        <button data-mode="countries" class="mode-btn active px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+            <span class="text-base sm:text-lg">🗺️</span>
+            <span>Quốc gia &amp; Bản sắc</span>
+        </button>
+        <button data-mode="extremes" class="mode-btn px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+            <span class="text-base sm:text-lg">🏔️</span>
+            <span>Cực điểm Địa lý</span>
+        </button>
+        <button data-mode="oceans" class="mode-btn px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+            <span class="text-base sm:text-lg">🌊</span>
+            <span>Thế giới Đại dương</span>
+        </button>
+    </nav>
+
+    <!-- Subtle Floating Toast -->
+    <div id="toast" class="hidden-toast fixed bottom-20 left-1/2 -translate-x-1/2 z-50 toy-panel rounded-full px-5 py-2 text-xs sm:text-sm font-bold text-sky-900 whitespace-nowrap">
+        Thông báo
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ĐỊA CẦU KỲ DIỆU (WONDER GLOBE) - 3D INTERACTIVE EDUCATIONAL SIMULATION
+         * ============================================================================
+         * Architecture:
+         * 1. Curated Datasets (45+ Countries, 26 Natural Extremes, 5 Major Oceans)
+         * 2. Intelligent Regional Fallback Generator (covers 100% of world polygons)
+         * 3. Web Speech API Female Native Greeting Engine
+         * 4. Web Audio API Ocean Wave Ambient Synthesizer
+         * 5. Globe.gl + Three.js 3D Globe Engine & Mode Switcher
+         * 6. UI Controllers (Info Card, Quick Search, Filters, Responsive Controls)
+         */
+
+        // ----------------------------------------------------------------------------
+        // 1. CURATED COUNTRIES DATABASE (ISO 3166-1 Numeric -> Detailed Culture Info)
+        // ----------------------------------------------------------------------------
+        const COUNTRIES_DB = {
+            "704": {
+                name: "Việt Nam", capital: "Hà Nội", iso2: "vn",
+                area: "331.212 km²", population: "~100,3 triệu",
+                greeting: { text: "Xin chào!", phonetic: "Sin chào", lang: "vi-VN", langName: "Tiếng Việt" },
+                skin: { label: "Da vàng ấm đến nâu sáng đặc trưng Đông Nam Á", tones: ["#F3CFA0", "#E2B581", "#C6905A"] },
+                religion: { icon: "☸️", name: "Tín ngưỡng dân gian, Phật giáo (~15%), Công giáo (~7%)" },
+                animal: { icon: "🐃", name: "Trâu nước & Sao la", desc: "Trâu nước gắn bó với nền văn minh lúa nước; Sao la là 'kỳ lân châu Á' quý hiếm ở dãy Trường Sơn." },
+                food: { icon: "🍜", name: "Phở bò & Bánh mì", desc: "Nước dùng ninh xương thơm mùi quế hồi ăn kèm bánh phở mềm, thịt bò và rau thơm." }
+            },
+            "392": {
+                name: "Nhật Bản", capital: "Tokyo", iso2: "jp",
+                area: "377.975 km²", population: "~124 triệu",
+                greeting: { text: "こんにちは！", phonetic: "Konnichiwa", lang: "ja-JP", langName: "Tiếng Nhật" },
+                skin: { label: "Da sáng đến vàng nhạt đặc trưng Đông Á", tones: ["#FDE7D6", "#F5D1B3", "#E3B891"] },
+                religion: { icon: "⛩️", name: "Thần đạo (Shinto) & Phật giáo kết hợp hài hòa" },
+                animal: { icon: "🐕", name: "Chó Shiba & Sếu đầu đỏ", desc: "Chó Shiba thông minh, trung thành; Sếu đầu đỏ là biểu tượng của sự trường thọ và may mắn." },
+                food: { icon: "🍣", name: "Sushi & Ramen", desc: "Cơm trộn giấm kết hợp hải sản tươi sống tinh tế, nghệ thuật ẩm thực nổi tiếng toàn cầu." }
+            },
+            "410": {
+                name: "Hàn Quốc", capital: "Seoul", iso2: "kr",
+                area: "100.210 km²", population: "~51,7 triệu",
+                greeting: { text: "안녕하세요!", phonetic: "Annyeonghaseyo", lang: "ko-KR", langName: "Tiếng Hàn" },
+                skin: { label: "Da sáng đến vàng nhạt đặc trưng Đông Á", tones: ["#FCE6D4", "#F3CFAF", "#E2B690"] },
+                religion: { icon: "✝️", name: "Không tôn giáo (~51%), Cơ Đốc giáo (~28%), Phật giáo (~17%)" },
+                animal: { icon: "🐯", name: "Hổ Siberia & Chim ác là", desc: "Hổ là linh vật dũng mãnh trong thần thoại lập quốc và văn hóa dân gian Hàn Quốc." },
+                food: { icon: "🥘", name: "Kimchi & Bibimbap", desc: "Cải thảo muối cay lên men truyền thống và cơm trộn nhiều màu sắc giàu dinh dưỡng." }
+            },
+            "156": {
+                name: "Trung Quốc", capital: "Bắc Kinh", iso2: "cn",
+                area: "9.596.961 km²", population: "~1,41 tỷ",
+                greeting: { text: "你好！", phonetic: "Nǐ hǎo", lang: "zh-CN", langName: "Tiếng Trung (Quan thoại)" },
+                skin: { label: "Da vàng sáng đến vàng ấm đa dạng theo vùng miền", tones: ["#F7DEC4", "#EBC49F", "#D4A373"] },
+                religion: { icon: "☯️", name: "Tín ngưỡng dân gian, Phật giáo, Đạo giáo & Nho giáo" },
+                animal: { icon: "🐼", name: "Gấu trúc khổng lồ", desc: "Quốc bảo đáng yêu sống tại các rừng tre vùng núi Tứ Xuyên, biểu tượng hòa bình." },
+                food: { icon: "🥟", name: "Vịt quay Bắc Kinh & Dimsum", desc: "Vịt quay da giòn rụm và các món bánh hấp nhỏ xinh đầy tinh hoa ẩm thực." }
+            },
+            "764": {
+                name: "Thái Lan", capital: "Bangkok", iso2: "th",
+                area: "513.120 km²", population: "~71,8 triệu",
+                greeting: { text: "สวัสดีค่ะ!", phonetic: "Sawasdee kha", lang: "th-TH", langName: "Tiếng Thái" },
+                skin: { label: "Da vàng ấm đến nâu mật ong", tones: ["#EFC89E", "#D9A878", "#BA8654"] },
+                religion: { icon: "☸️", name: "Phật giáo Nam tông (~93%)" },
+                animal: { icon: "🐘", name: "Voi châu Á", desc: "Biểu tượng hoàng gia, sức mạnh và sự thông thái của Xứ sở Chùa Vàng." },
+                food: { icon: "🍲", name: "Tom Yum & Pad Thai", desc: "Canh tôm chua cay thơm mùi sả lá chanh và hủ tiếu xào chua ngọt đậm đà." }
+            },
+            "356": {
+                name: "Ấn Độ", capital: "New Delhi", iso2: "in",
+                area: "3.287.263 km²", population: "~1,44 tỷ",
+                greeting: { text: "नमस्ते!", phonetic: "Namaste", lang: "hi-IN", langName: "Tiếng Hindi" },
+                skin: { label: "Rất đa dạng từ nâu sáng đến nâu sẫm vùng Nam Á", tones: ["#D6A278", "#B37A50", "#7D4E2D"] },
+                religion: { icon: "🕉️", name: "Ấn Độ giáo (~80%), Hồi giáo (~14%), Cơ Đốc & Sikh" },
+                animal: { icon: "🐅", name: "Hổ Bengal & Công Ấn Độ", desc: "Hổ Bengal oai vệ là quốc thú và chim công sặc sỡ là quốc điểu của Ấn Độ." },
+                food: { icon: "🍛", name: "Cà ri & Bánh Naan", desc: "Món hầm đậm hương thảo mộc, nghệ, bạch đậu khấu ăn kèm bánh mì nướng mềm." }
+            },
+            "360": {
+                name: "Indonesia", capital: "Jakarta", iso2: "id",
+                area: "1.904.569 km²", population: "~279 triệu",
+                greeting: { text: "Halo, selamat pagi!", phonetic: "Ha-lô, xê-la-mát pa-ghi", lang: "id-ID", langName: "Tiếng Indonesia" },
+                skin: { label: "Da nâu sáng đến nâu đồng nhiệt đới", tones: ["#E0B284", "#C68F5E", "#9C693E"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~87%), Cơ Đốc giáo (~10%), Ấn Độ giáo (Bali)" },
+                animal: { icon: "🦎", name: "Rồng Komodo", desc: "Loài thằn lằn lớn nhất thế giới chỉ sống tự nhiên trên các hòn đảo ở Indonesia." },
+                food: { icon: "🍢", name: "Nasi Goreng & Satay", desc: "Cơm chiên gia vị đậm đà ăn kèm xiên thịt nướng sốt đậu phộng thơm lừng." }
+            },
+            "458": {
+                name: "Malaysia", capital: "Kuala Lumpur", iso2: "my",
+                area: "330.803 km²", population: "~34,3 triệu",
+                greeting: { text: "Selamat datang!", phonetic: "Xê-la-mát đa-tang", lang: "ms-MY", langName: "Tiếng Mã Lai" },
+                skin: { label: "Đa sắc tộc: Mã Lai da nâu ấm, gốc Hoa da sáng, gốc Ấn da nâu", tones: ["#EAC39B", "#C99667", "#9E6B42"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~63%), Phật giáo (~19%), Cơ Đốc giáo (~9%)" },
+                animal: { icon: "🐅", name: "Hổ Mã Lai & Đười ươi", desc: "Hổ Mã Lai là biểu tượng trên quốc huy, thể hiện lòng dũng cảm." },
+                food: { icon: "🍚", name: "Nasi Lemak", desc: "Cơm nấu nước cốt dừa thơm béo ăn kèm cá cơm chiên, trứng, đậu phộng và tương ớt sambal." }
+            },
+            "608": {
+                name: "Philippines", capital: "Manila", iso2: "ph",
+                area: "300.000 km²", population: "~117 triệu",
+                greeting: { text: "Kumusta!", phonetic: "Ku-mút-xta", lang: "tl-PH", langName: "Tiếng Tagalog" },
+                skin: { label: "Da nâu mật ong đến vàng ấm vùng hải đảo", tones: ["#E5B88B", "#C89262", "#A46F44"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~79%), Tin Lành (~9%), Hồi giáo (~6%)" },
+                animal: { icon: "🦅", name: "Đại bàng Philippines & Khỉ lùn Tarsier", desc: "Đại bàng Philippines là một trong những loài chim săn mồi lớn và hiếm nhất hành tinh." },
+                food: { icon: "🍗", name: "Adobo", desc: "Thịt kho đậm đà với giấm, nước tương, tỏi và lá nguyệt quế thơm nức mũi." }
+            },
+            "116": {
+                name: "Campuchia", capital: "Phnôm Pênh", iso2: "kh",
+                area: "181.035 km²", population: "~17 triệu",
+                greeting: { text: "សួស្តី!", phonetic: "Suosdey", lang: "km-KH", langName: "Tiếng Khmer" },
+                skin: { label: "Da nâu đồng ấm áp đặc trưng vùng hạ lưu Mê Kông", tones: ["#DDA97A", "#BF8756", "#99653A"] },
+                religion: { icon: "☸️", name: "Phật giáo Nam tông (~97%)" },
+                animal: { icon: "🐂", name: "Bò rừng Kouprey", desc: "Loài bò rừng hoang dã quý hiếm, biểu tượng thiên nhiên của đất nước Chùa Tháp." },
+                food: { icon: "🍛", name: "Cá hấp Amok", desc: "Cá phi lê nấu cùng nước cốt dừa, cà ri kroeung và hấp trong lá chuối thơm ngậy." }
+            },
+            "418": {
+                name: "Lào", capital: "Viêng Chăn", iso2: "la",
+                area: "236.800 km²", population: "~7,6 triệu",
+                greeting: { text: "ສະບາຍດີ!", phonetic: "Sabaidee", lang: "lo-LA", langName: "Tiếng Lào" },
+                skin: { label: "Da vàng ấm đến nâu sáng", tones: ["#ECC69C", "#D4A373", "#B48052"] },
+                religion: { icon: "☸️", name: "Phật giáo Nam tông (~65%) & Tín ngưỡng bản địa" },
+                animal: { icon: "🐘", name: "Voi châu Á (Triệu Voi)", desc: "Đất nước Lào có tên lịch sử là Lan Xang – nghĩa là 'Vương quốc Triệu Voi'." },
+                food: { icon: "🥗", name: "Lạp (Laap) & Xôi nếp", desc: "Gỏi thịt băm trộn thính gạo, chanh và rau thơm, ăn kèm xôi nếp dẻo trong giỏ tre." }
+            },
+            "702": {
+                name: "Singapore", capital: "Singapore", iso2: "sg",
+                area: "734 km²", population: "~5,9 triệu",
+                greeting: { text: "Hello! Selamat datang!", phonetic: "Hê-lô, xê-la-mát đa-tang", lang: "en-SG", langName: "Tiếng Anh & Mã Lai" },
+                skin: { label: "Đa văn hóa: gốc Hoa, Mã Lai, Ấn Độ hòa hợp", tones: ["#F5D3B3", "#D8A579", "#A87046"] },
+                religion: { icon: "☸️", name: "Phật giáo (~31%), Cơ Đốc giáo (~19%), Hồi giáo (~15%)" },
+                animal: { icon: "🦁", name: "Sư tử biển Merlion", desc: "Sinh vật thần thoại đầu sư tử mình cá – biểu tượng của Đảo quốc Sư tử." },
+                food: { icon: "🍗", name: "Cơm gà Hải Nam & Cua sốt ớt", desc: "Cơm nấu nước luộc gà thơm béo cùng thịt gà mềm ngọt trứ danh." }
+            },
+            "036": {
+                name: "Úc (Australia)", capital: "Canberra", iso2: "au",
+                area: "7.692.024 km²", population: "~26,6 triệu",
+                greeting: { text: "G'day, mate!", phonetic: "Gơ-đây mây!", lang: "en-AU", langName: "Tiếng Anh (Úc)" },
+                skin: { label: "Đa dạng: phần lớn da trắng gốc Âu, thổ dân Úc da nâu sẫm & cộng đồng Á", tones: ["#FDE4D2", "#E8BE9E", "#7B4B2A"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~44%), Không tôn giáo (~39%)" },
+                animal: { icon: "🦘", name: "Kangaroo & Gấu túi Koala", desc: "Hai loài thú có túi độc đáo chỉ có ngoài tự nhiên tại châu Đại Dương." },
+                food: { icon: "🥧", name: "Bánh nướng nhân thịt & Pavlova", desc: "Bánh nướng vỏ giòn nóng hổi và bánh kem trái cây Pavlova ngọt ngào." }
+            },
+            "554": {
+                name: "New Zealand", capital: "Wellington", iso2: "nz",
+                area: "268.021 km²", population: "~5,2 triệu",
+                greeting: { text: "Kia ora!", phonetic: "Ki-a ô-ra", lang: "en-NZ", langName: "Tiếng Māori & Anh" },
+                skin: { label: "Da sáng gốc Âu, người Māori da nâu ấm & cộng đồng Thái Bình Dương", tones: ["#FCE4D4", "#D8A67E", "#A6734D"] },
+                religion: { icon: "✝️", name: "Không tôn giáo (~49%), Cơ Đốc giáo (~37%)" },
+                animal: { icon: "🥝", name: "Chim Kiwi", desc: "Loài chim nhỏ không biết bay, có mỏ dài và là biểu tượng đáng yêu của New Zealand." },
+                food: { icon: "🍖", name: "Hāngī & Bánh Pavlova", desc: "Món thịt và rau củ nướng chậm trong lò đất truyền thống của người Māori." }
+            },
+            "250": {
+                name: "Pháp", capital: "Paris", iso2: "fr",
+                area: "551.695 km²", population: "~68 triệu",
+                greeting: { text: "Bonjour!", phonetic: "Bông-giua", lang: "fr-FR", langName: "Tiếng Pháp" },
+                skin: { label: "Chủ yếu da sáng gốc Âu, cùng cộng đồng đa sắc tộc", tones: ["#FDE7D9", "#F0C8AE", "#B8815B"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~47%), Không tôn giáo (~33%), Hồi giáo (~6%)" },
+                animal: { icon: "🐓", name: "Gà trống Gô-loa", desc: "Biểu tượng lịch sử của tinh thần cảnh giác, kiêu hãnh và ánh sáng bình minh." },
+                food: { icon: "🥐", name: "Bánh sừng bò Croissant & Baguette", desc: "Bánh mì bơ ngàn lớp thơm lừng, giòn tan – linh hồn ẩm thực Paris." }
+            },
+            "826": {
+                name: "Vương quốc Anh", capital: "London", iso2: "gb",
+                area: "243.610 km²", population: "~67,7 triệu",
+                greeting: { text: "Hello, lovely to meet you!", phonetic: "Hê-lô, lấp-li tu mít diu", lang: "en-GB", langName: "Tiếng Anh (Anh)" },
+                skin: { label: "Chủ yếu da trắng hồng gốc Âu cùng cộng đồng đa văn hóa tại các đô thị lớn", tones: ["#FEEAE0", "#F0CBB4", "#AD7854"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~46%), Không tôn giáo (~37%), Hồi giáo (~6%)" },
+                animal: { icon: "🦁", name: "Sư tử & Chim cổ đỏ Robin", desc: "Sư tử là biểu tượng hoàng gia; chim cổ đỏ nhỏ nhắn rất được yêu mến tại nước Anh." },
+                food: { icon: "🐟", name: "Fish and Chips", desc: "Cá tuyết tẩm bột chiên giòn rụm ăn kèm khoai tây chiên nóng hổi và đậu nghiền." }
+            },
+            "276": {
+                name: "Đức", capital: "Berlin", iso2: "de",
+                area: "357.588 km²", population: "~84,4 triệu",
+                greeting: { text: "Hallo, guten Tag!", phonetic: "Ha-lô, gu-từn Tác", lang: "de-DE", langName: "Tiếng Đức" },
+                skin: { label: "Phần lớn da sáng gốc Trung Âu", tones: ["#FDE8DC", "#F2CEB8", "#D7A989"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~51%: Công giáo & Tin Lành), Không tôn giáo (~40%)" },
+                animal: { icon: "🦅", name: "Đại bàng đen liên bang", desc: "Biểu tượng của sức mạnh, sự tự do và tinh thần kiên cường trên quốc huy Đức." },
+                food: { icon: "🥨", name: "Bánh quy xoắn Pretzel & Xúc xích", desc: "Bánh mì xoắn rắc muối hạt giòn thơm ăn cùng hàng trăm loại xúc xích truyền thống." }
+            },
+            "380": {
+                name: "Ý (Italy)", capital: "Rome", iso2: "it",
+                area: "301.340 km²", population: "~58,9 triệu",
+                greeting: { text: "Ciao!", phonetic: "Chao!", lang: "it-IT", langName: "Tiếng Ý" },
+                skin: { label: "Da sáng đến da ô-liu ấm áp vùng Địa Trung Hải", tones: ["#FADEC8", "#E6BE9A", "#C99A72"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~78%)" },
+                animal: { icon: "🐺", name: "Sói Ý (Apennine Wolf)", desc: "Loài sói gắn liền với truyền thuyết thành lập thành Rome cổ đại." },
+                food: { icon: "🍕", name: "Pizza Margherita & Mì Ý Pasta", desc: "Đế bánh nướng lò củi phủ sốt cà chua, phô mai mozzarella béo ngậy và lá húng quế." }
+            },
+            "724": {
+                name: "Tây Ban Nha", capital: "Madrid", iso2: "es",
+                area: "505.990 km²", population: "~48,3 triệu",
+                greeting: { text: "¡Hola!", phonetic: "Ô-la!", lang: "es-ES", langName: "Tiếng Tây Ban Nha" },
+                skin: { label: "Da sáng đến da ô-liu rạng rỡ vùng Địa Trung Hải", tones: ["#F8DEC8", "#E3BA96", "#C6956C"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~58%), Không tôn giáo (~37%)" },
+                animal: { icon: "🐂", name: "Bò tót & Linh miêu Iberia", desc: "Linh miêu Iberia là loài mèo hoang quý hiếm đang được bảo tồn thành công tại đây." },
+                food: { icon: "🥘", name: "Cơm hải sản Paella", desc: "Cơm nấu nghệ tây vàng óng cùng tôm, mực, vẹm tươi trong chảo sắt rộng truyền thống." }
+            },
+            "620": {
+                name: "Bồ Đào Nha", capital: "Lisbon", iso2: "pt",
+                area: "92.212 km²", population: "~10,4 triệu",
+                greeting: { text: "Olá!", phonetic: "Ô-la!", lang: "pt-PT", langName: "Tiếng Bồ Đào Nha" },
+                skin: { label: "Da sáng đến ô-liu ấm áp vùng bán đảo Iberia", tones: ["#F7DEC8", "#E1B894", "#C4936A"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~80%)" },
+                animal: { icon: "🐓", name: "Gà trống Barcelos", desc: "Chú gà trống đầy màu sắc tượng trưng cho niềm tin, công lý và may mắn." },
+                food: { icon: "🥧", name: "Bánh trứng Pastel de Nata", desc: "Bánh tart vỏ ngàn lớp giòn rụm với nhân kem trứng nướng thơm mùi quế." }
+            },
+            "528": {
+                name: "Hà Lan", capital: "Amsterdam", iso2: "nl",
+                area: "41.850 km²", population: "~17,9 triệu",
+                greeting: { text: "Hallo!", phonetic: "Ha-lô!", lang: "nl-NL", langName: "Tiếng Hà Lan" },
+                skin: { label: "Chủ yếu da sáng gốc Tây Âu", tones: ["#FDE9DE", "#F2D0BA", "#D8AC8E"] },
+                religion: { icon: "✝️", name: "Không tôn giáo (~57%), Cơ Đốc giáo (~35%)" },
+                animal: { icon: "🦁", name: "Sư tử hoàng gia & Chim choi choi", desc: "Sư tử là biểu tượng của hoàng gia Hà Lan từ hàng trăm năm nay." },
+                food: { icon: "🧇", name: "Bánh Stroopwafel & Phô mai Gouda", desc: "Hai lớp bánh quế mỏng giòn kẹp giữa lớp si-rô caramel ấm nóng ngọt ngào." }
+            },
+            "756": {
+                name: "Thụy Sĩ", capital: "Bern", iso2: "ch",
+                area: "41.285 km²", population: "~8,9 triệu",
+                greeting: { text: "Grüezi!", phonetic: "Gru-ê-xi", lang: "de-CH", langName: "Tiếng Đức Thụy Sĩ" },
+                skin: { label: "Da sáng đặc trưng vùng núi Alps châu Âu", tones: ["#FDE9DE", "#F1CEB8", "#DCAD8E"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~56%), Không tôn giáo (~34%)" },
+                animal: { icon: "🐕", name: "Chó cứu hộ Saint Bernard & Bò sữa Alps", desc: "Chó Saint Bernard hiền lành nổi tiếng với nhiệm vụ cứu hộ trên dãy Alps tuyết trắng." },
+                food: { icon: "🧀", name: "Lẩu phô mai Fondue & Sô-cô-la", desc: "Phô mai đun chảy thơm ngậy chấm bánh mì nóng và sô-cô-la sữa mịn tan." }
+            },
+            "643": {
+                name: "Nga", capital: "Moscow", iso2: "ru",
+                area: "17.098.246 km²", population: "~144 triệu",
+                greeting: { text: "Привет!", phonetic: "Pri-viết!", lang: "ru-RU", langName: "Tiếng Nga" },
+                skin: { label: "Chủ yếu da sáng gốc Slav và đa dạng sắc tộc Á-Âu", tones: ["#FEECE2", "#F3D3BE", "#D8AE8F"] },
+                religion: { icon: "☦️", name: "Chính thống giáo Nga (~71%), Hồi giáo (~10%)" },
+                animal: { icon: "🐻", name: "Gấu nâu Nga", desc: "Biểu tượng quen thuộc của sức mạnh, sự ấm áp và rừng taiga rộng lớn." },
+                food: { icon: "🥣", name: "Súp củ dền Borscht & Bánh Blini", desc: "Súp củ dền đỏ rực ấm áp ăn kèm kem chua và bánh kếp mỏng vàng ươm." }
+            },
+            "578": {
+                name: "Na Uy", capital: "Oslo", iso2: "no",
+                area: "385.207 km²", population: "~5,5 triệu",
+                greeting: { text: "Hei!", phonetic: "Hây!", lang: "nb-NO", langName: "Tiếng Na Uy" },
+                skin: { label: "Da sáng đặc trưng vùng Bắc Âu", tones: ["#FFF0E6", "#F7DAC7", "#E4BE9F"] },
+                religion: { icon: "✝️", name: "Tin Lành Luther (~65%), Không tôn giáo (~25%)" },
+                animal: { icon: "🦌", name: "Tuần lộc & Nai sừng tấm", desc: "Những loài động vật thân thuộc của vùng cực quang và vịnh hẹp băng giá." },
+                food: { icon: "🐟", name: "Cá hồi Na Uy & Bánh quế", desc: "Cá hồi tươi béo ngậy đánh bắt từ vùng biển lạnh trong lành bậc nhất thế giới." }
+            },
+            "752": {
+                name: "Thụy Điển", capital: "Stockholm", iso2: "se",
+                area: "450.295 km²", population: "~10,5 triệu",
+                greeting: { text: "Hej!", phonetic: "Hây!", lang: "sv-SE", langName: "Tiếng Thụy Điển" },
+                skin: { label: "Da sáng đặc trưng vùng Bắc Âu", tones: ["#FFEEE4", "#F5D7C4", "#DFB79A"] },
+                religion: { icon: "✝️", name: "Tin Lành Luther (~55%), Không tôn giáo (~35%)" },
+                animal: { icon: "🦌", name: "Nai sừng tấm (Vua rừng Bắc Âu)", desc: "Loài nai to lớn hiền hòa thường xuất hiện trong những cánh rừng thông xanh ngắt." },
+                food: { icon: "🧆", name: "Thịt viên Köttbullar & Bánh cuộn quế", desc: "Thịt viên sốt kem béo ăn kèm khoai tây nghiền và mứt nam việt quất chua ngọt." }
+            },
+            "616": {
+                name: "Ba Lan", capital: "Warsaw", iso2: "pl",
+                area: "312.696 km²", population: "~37,6 triệu",
+                greeting: { text: "Cześć!", phonetic: "Chết-xch!", lang: "pl-PL", langName: "Tiếng Ba Lan" },
+                skin: { label: "Da sáng đặc trưng Đông-Trung Âu", tones: ["#FDE9DE", "#F1CEB9", "#D7AE91"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~71%)" },
+                animal: { icon: "🦬", name: "Bò rừng châu Âu & Đại bàng trắng", desc: "Rừng Białowieża của Ba Lan là ngôi nhà lớn nhất của loài bò rừng châu Âu quý hiếm." },
+                food: { icon: "🥟", name: "Bánh bao Pierogi", desc: "Bánh xếp nhân khoai tây, phô mai hoặc trái cây cực kỳ thơm ngon." }
+            },
+            "804": {
+                name: "Ukraine", capital: "Kyiv", iso2: "ua",
+                area: "603.550 km²", population: "~37 triệu",
+                greeting: { text: "Привіт!", phonetic: "Pry-vít!", lang: "uk-UA", langName: "Tiếng Ukraine" },
+                skin: { label: "Da sáng đặc trưng Đông Âu", tones: ["#FEEBE0", "#F2D1BC", "#D9B093"] },
+                religion: { icon: "☦️", name: "Chính thống giáo (~72%), Công giáo Đông phương (~9%)" },
+                animal: { icon: "🐦", name: "Chim họa mi & Cò trắng", desc: "Cò trắng thường làm tổ trên mái nhà, là biểu tượng của hạnh phúc gia đình." },
+                food: { icon: "🥣", name: "Súp Borscht & Bánh Varenyky", desc: "Món súp củ dền đỏ truyền thống đã được UNESCO công nhận di sản văn hóa." }
+            },
+            "300": {
+                name: "Hy Lạp", capital: "Athens", iso2: "gr",
+                area: "131.957 km²", population: "~10,4 triệu",
+                greeting: { text: "Γεια σου!", phonetic: "Gia-xu!", lang: "el-GR", langName: "Tiếng Hy Lạp" },
+                skin: { label: "Da sáng đến da ô-liu nắng ấm vùng Địa Trung Hải", tones: ["#F7DEC7", "#E2B894", "#C39168"] },
+                religion: { icon: "☦️", name: "Chính thống giáo Hy Lạp (~90%)" },
+                animal: { icon: "🐬", name: "Cá heo & Chim cú Athena", desc: "Cá heo tung tăng quanh các hòn đảo xanh biếc; chim cú là biểu tượng của trí tuệ." },
+                food: { icon: "🥗", name: "Salad Hy Lạp & Thịt nướng Souvlaki", desc: "Rau củ tươi giòn trộn dầu ô-liu nguyên chất và phô mai Feta béo mặn." }
+            },
+            "792": {
+                name: "Thổ Nhĩ Kỳ", capital: "Ankara", iso2: "tr",
+                area: "783.562 km²", population: "~85,3 triệu",
+                greeting: { text: "Merhaba!", phonetic: "Me-ha-ba!", lang: "tr-TR", langName: "Tiếng Thổ Nhĩ Kỳ" },
+                skin: { label: "Da sáng đến ô-liu ấm áp giao thoa Á - Âu", tones: ["#F4D6BC", "#DCB08A", "#BD8B61"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~95%)" },
+                animal: { icon: "🐈", name: "Mèo Van Thổ Nhĩ Kỳ & Sói xám", desc: "Mèo Van có bộ lông trắng muốt, thường có hai màu mắt khác nhau và rất thích bơi." },
+                food: { icon: "🥙", name: "Doner Kebab & Bánh Baklava", desc: "Thịt nướng xoay thơm lừng kẹp bánh mì và bánh ngàn lớp mật ong hạt dẻ cười." }
+            },
+            "840": {
+                name: "Hoa Kỳ (Mỹ)", capital: "Washington, D.C.", iso2: "us",
+                area: "9.833.517 km²", population: "~335 triệu",
+                greeting: { text: "Hello there!", phonetic: "Hê-lô đe!", lang: "en-US", langName: "Tiếng Anh (Mỹ)" },
+                skin: { label: "Rất đa dạng sắc tộc: da trắng, da màu, gốc Mỹ Latinh, gốc Á & bản địa", tones: ["#FCE5D5", "#D6A378", "#7A4B2A"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~63%), Không tôn giáo (~29%)" },
+                animal: { icon: "🦅", name: "Đại bàng đầu trắng & Bò rừng Bison", desc: "Đại bàng đầu trắng oai phong sải cánh là biểu tượng tự do của nước Mỹ." },
+                food: { icon: "🍔", name: "Hamburger & Bánh táo Apple Pie", desc: "Bánh mì kẹp thịt nướng phô mai thơm ngon và bánh táo quế nướng vàng ươm." }
+            },
+            "124": {
+                name: "Canada", capital: "Ottawa", iso2: "ca",
+                area: "9.984.670 km²", population: "~40,5 triệu",
+                greeting: { text: "Hello! Bonjour!", phonetic: "Hê-lô! Bông-giua!", lang: "en-CA", langName: "Tiếng Anh & Pháp" },
+                skin: { label: "Đa văn hóa: gốc Âu da sáng, thổ dân bản địa & cộng đồng nhập cư toàn cầu", tones: ["#FDE7DA", "#E1B590", "#9E6C47"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~53%), Không tôn giáo (~35%)" },
+                animal: { icon: "🦫", name: "Hải ly & Gấu Bắc Cực", desc: "Hải ly chăm chỉ xây đập là biểu tượng quốc gia của xứ sở lá phong." },
+                food: { icon: "🥞", name: "Bánh kếp si-rô lá phong & Poutine", desc: "Bánh kếp mềm xốp rưới si-rô cây phong ngọt thanh đặc trưng Canada." }
+            },
+            "484": {
+                name: "Mexico", capital: "Mexico City", iso2: "mx",
+                area: "1.964.375 km²", population: "~129 triệu",
+                greeting: { text: "¡Hola, amigo!", phonetic: "Ô-la a-mi-gô!", lang: "es-MX", langName: "Tiếng Tây Ban Nha (Mexico)" },
+                skin: { label: "Da nâu sáng đến nâu đồng ấm áp (pha trộn bản địa & Âu)", tones: ["#E9BE95", "#CE9B6B", "#A77447"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~78%), Tin Lành (~11%)" },
+                animal: { icon: "🦅", name: "Đại bàng vàng & Kỳ nhông Axolotl", desc: "Kỳ nhông nước Axolotl có khuôn mặt luôn tươi cười là sinh vật độc đáo của Mexico." },
+                food: { icon: "🌮", name: "Tacos & Guacamole", desc: "Bánh ngô mềm cuộn thịt nướng, rau củ tươi và sốt bơ nghiền thơm béo." }
+            },
+            "076": {
+                name: "Brazil", capital: "Brasília", iso2: "br",
+                area: "8.515.767 km²", population: "~216 triệu",
+                greeting: { text: "Olá, tudo bem?", phonetic: "Ô-la, tu-đô bêng?", lang: "pt-BR", langName: "Tiếng Bồ Đào Nha (Brazil)" },
+                skin: { label: "Sắc da rực rỡ đa dạng: nâu mật ong, da sáng & da nâu đậm", tones: ["#F0C8A4", "#C88E5E", "#7C4D2B"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~53%), Tin Lành (~31%)" },
+                animal: { icon: "🦜", name: "Vẹt đuôi dài Macaw & Báo đốm Jaguar", desc: "Những loài vật rực rỡ sắc màu sống trong rừng mưa Amazon kỳ vĩ." },
+                food: { icon: "🍖", name: "Thịt nướng Churrasco & Feijoada", desc: "Thịt nướng than hồng thơm lừng và món đậu đen hầm truyền thống." }
+            },
+            "032": {
+                name: "Argentina", capital: "Buenos Aires", iso2: "ar",
+                area: "2.780.400 km²", population: "~46 triệu",
+                greeting: { text: "¡Hola! ¿Cómo estás?", phonetic: "Ô-la! Cô-mô ét-tát?", lang: "es-AR", langName: "Tiếng Tây Ban Nha (Argentina)" },
+                skin: { label: "Chủ yếu da sáng đến ô-liu ấm áp", tones: ["#F6DAC2", "#DFB591", "#BC8C64"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~63%), Tin Lành (~15%)" },
+                animal: { icon: "🐦", name: "Chim thợ lò Hornero & Báo sư tử", desc: "Chim Hornero khéo léo xây tổ bằng bùn hình chiếc lò nướng xinh xắn." },
+                food: { icon: "🥩", name: "Thịt nướng Asado & Bánh Empanada", desc: "Thịt bò thảo nguyên nướng mềm ngọt và bánh xếp nhân thịt thơm giòn." }
+            },
+            "604": {
+                name: "Peru", capital: "Lima", iso2: "pe",
+                area: "1.285.216 km²", population: "~34 triệu",
+                greeting: { text: "¡Hola!", phonetic: "Ô-la!", lang: "es-PE", langName: "Tiếng Tây Ban Nha & Quechua" },
+                skin: { label: "Da nâu đồng ấm áp đặc trưng vùng núi Andes", tones: ["#E2B48A", "#C48F61", "#9C6B42"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~76%), Tin Lành (~14%)" },
+                animal: { icon: "🦙", name: "Lạc đà không bướu Llama & Alpaca", desc: "Những chú lạc đà lông xù dễ thương sống trên đỉnh núi Andes gần Machu Picchu." },
+                food: { icon: "🐟", name: "Gỏi cá Ceviche", desc: "Hải sản tươi trộn nước cốt chanh chua thanh, hành tím, ngô ngọt và khoai lang." }
+            },
+            "152": {
+                name: "Chile", capital: "Santiago", iso2: "cl",
+                area: "756.102 km²", population: "~19,6 triệu",
+                greeting: { text: "¡Hola!", phonetic: "Ô-la!", lang: "es-CL", langName: "Tiếng Tây Ban Nha (Chile)" },
+                skin: { label: "Da sáng đến nâu ấm vùng Nam Mỹ", tones: ["#F2D1B5", "#D7A982", "#B3825B"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~55%), Tin Lành (~18%)" },
+                animal: { icon: "🦅", name: "Thần ưng Andes & Nai Huemul", desc: "Thần ưng Andes có sải cánh khổng lồ hơn 3 mét bay lượn trên các đỉnh núi tuyết." },
+                food: { icon: "🥧", name: "Bánh Empanada de Pino", desc: "Bánh nướng vỏ vàng nhân thịt băm, hành tây, trứng luộc và ô-liu thơm lừng." }
+            },
+            "170": {
+                name: "Colombia", capital: "Bogotá", iso2: "co",
+                area: "1.141.748 km²", population: "~52 triệu",
+                greeting: { text: "¡Hola, bienvenido!", phonetic: "Ô-la, biên-vê-ni-đô!", lang: "es-CO", langName: "Tiếng Tây Ban Nha (Colombia)" },
+                skin: { label: "Đa dạng từ da sáng, nâu mật ong đến nâu sẫm", tones: ["#EBC39E", "#C69063", "#8A5A36"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~70%), Tin Lành (~17%)" },
+                animal: { icon: "🦅", name: "Thần ưng Andes & Chim ruồi", desc: "Colombia là quốc gia có số lượng loài chim phong phú nhất thế giới." },
+                food: { icon: "🫓", name: "Bánh ngô Arepa & Cà phê", desc: "Bánh bột ngô nướng giòn kẹp phô mai kéo sợi thơm ngon." }
+            },
+            "818": {
+                name: "Ai Cập", capital: "Cairo", iso2: "eg",
+                area: "1.002.450 km²", population: "~112 triệu",
+                greeting: { text: "أهلاً وسهلاً!", phonetic: "Ahlan wa sahlan!", lang: "ar-EG", langName: "Tiếng Ả Rập (Ai Cập)" },
+                skin: { label: "Da nâu ô-liu đến nâu đồng vùng Bắc Phi", tones: ["#DFB287", "#BE8B5E", "#93633D"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~90%), Cơ Đốc giáo Coptic (~10%)" },
+                animal: { icon: "🐪", name: "Lạc đà một bướu & Đại bàng vàng", desc: "Lạc đà là 'con tàu sa mạc' bền bỉ gắn liền với những kim tự tháp huyền bí." },
+                food: { icon: "🍲", name: "Koshari", desc: "Món ăn quốc dân đầy màu sắc kết hợp cơm, đậu lăng, mì ống, hành phi giòn và sốt cà chua." }
+            },
+            "710": {
+                name: "Nam Phi", capital: "Pretoria", iso2: "za",
+                area: "1.221.037 km²", population: "~60,4 triệu",
+                greeting: { text: "Sawubona!", phonetic: "Xa-wu-bô-na!", lang: "en-ZA", langName: "Tiếng Zulu & Anh" },
+                skin: { label: "'Quốc gia Cầu vồng' đa sắc tộc: phần lớn da màu châu Phi, da nâu & da trắng", tones: ["#6B3E26", "#9E6743", "#F0C9AE"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~80%), Tín ngưỡng truyền thống" },
+                animal: { icon: "🦁", name: "Linh dương Springbok & Sư tử", desc: "Nam Phi nổi tiếng với 'Big Five' gồm sư tử, voi, tê giác, báo hoa mai và trâu rừng." },
+                food: { icon: "🥘", name: "Bobotie & Thịt nướng Braai", desc: "Thịt băm nướng gia vị thơm ngọt phủ lớp trứng sữa vàng óng." }
+            },
+            "404": {
+                name: "Kenya", capital: "Nairobi", iso2: "ke",
+                area: "580.367 km²", population: "~55 triệu",
+                greeting: { text: "Jambo!", phonetic: "Dam-bô!", lang: "sw-KE", langName: "Tiếng Swahili" },
+                skin: { label: "Da nâu đậm đến đen bóng khỏe khoắn vùng Đông Phi", tones: ["#7B4B2E", "#5C351E", "#422414"] },
+                religion: { icon: "✝️", name: "Cơ Đốc giáo (~85%), Hồi giáo (~11%)" },
+                animal: { icon: "🦒", name: "Hươu cao cổ & Sư tử thảo nguyên", desc: "Thảo nguyên Masai Mara là thiên đường hoang dã kỳ diệu của châu Phi." },
+                food: { icon: "🍖", name: "Nyama Choma & Ugali", desc: "Thịt nướng than hồng thơm lừng ăn kèm bánh bột ngô mềm truyền thống." }
+            },
+            "566": {
+                name: "Nigeria", capital: "Abuja", iso2: "ng",
+                area: "923.768 km²", population: "~223 triệu",
+                greeting: { text: "Sannu! Hello!", phonetic: "Xan-nu! Hê-lô!", lang: "en-NG", langName: "Tiếng Anh & Hausa" },
+                skin: { label: "Da nâu đậm đến đen khỏe khoắn vùng Tây Phi", tones: ["#734429", "#55301B", "#3B1F11"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~53%), Cơ Đốc giáo (~46%)" },
+                animal: { icon: "🦅", name: "Đại bàng & Ngựa trắng", desc: "Đại bàng đỏ tượng trưng cho sức mạnh trên quốc huy của quốc gia đông dân nhất châu Phi." },
+                food: { icon: "🍚", name: "Cơm Jollof", desc: "Cơm nấu cùng sốt cà chua, ớt chuông ngọt và gia vị thơm nồng nàn, màu đỏ cam bắt mắt." }
+            },
+            "504": {
+                name: "Ma-rốc (Morocco)", capital: "Rabat", iso2: "ma",
+                area: "446.550 km²", population: "~37,8 triệu",
+                greeting: { text: "السلام عليكم!", phonetic: "As-salamu alaykum!", lang: "ar-MA", langName: "Tiếng Ả Rập (Ma-rốc)" },
+                skin: { label: "Da ô-liu đến nâu sáng vùng Bắc Phi", tones: ["#E5BA90", "#C59265", "#9B6A42"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~99%)" },
+                animal: { icon: "🦁", name: "Sư tử Barbary & Khỉ đuôi cộc", desc: "Sư tử Barbary dũng mãnh là niềm tự hào lịch sử của dãy núi Atlas." },
+                food: { icon: "🍲", name: "Couscous & Tagine", desc: "Thịt và rau củ hầm mềm trong nồi đất chóp nhọn thơm hương quế, nghệ tây." }
+            },
+            "682": {
+                name: "Ả Rập Xê Út", capital: "Riyadh", iso2: "sa",
+                area: "2.149.690 km²", population: "~36,9 triệu",
+                greeting: { text: "مرحباً!", phonetic: "Mar-ha-ban!", lang: "ar-SA", langName: "Tiếng Ả Rập" },
+                skin: { label: "Da ô-liu đến nâu ấm đặc trưng bán đảo Ả Rập", tones: ["#E5BA8F", "#C79467", "#9C6B43"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~97%)" },
+                animal: { icon: "🐪", name: "Lạc đà Ả Rập & Chim ưng", desc: "Lạc đà và chim ưng là những người bạn đồng hành quý giá trên sa mạc vàng." },
+                food: { icon: "🍚", name: "Cơm Kabsa", desc: "Cơm hạt dài nấu thơm mùi thảo quả, đinh hương ăn cùng thịt nướng và hạnh nhân rang." }
+            },
+            "784": {
+                name: "Các Tiểu Vương quốc Ả Rập Thống nhất (UAE)", capital: "Abu Dhabi", iso2: "ae",
+                area: "83.600 km²", population: "~9,5 triệu",
+                greeting: { text: "مرحباً بكم!", phonetic: "Mar-ha-ban bi-kum!", lang: "ar-AE", langName: "Tiếng Ả Rập" },
+                skin: { label: "Da ô-liu ấm bản địa cùng cộng đồng quốc tế đa dạng", tones: ["#E6BC92", "#C49164", "#986740"] },
+                religion: { icon: "☪️", name: "Hồi giáo (~76%), Cơ Đốc giáo & Ấn Độ giáo" },
+                animal: { icon: "🦅", name: "Chim ưng & Linh dương sừng thẳng Oryx", desc: "Linh dương Oryx trắng muốt là kỳ tích bảo tồn của vùng sa mạc Ả Rập." },
+                food: { icon: "🍛", name: "Al Machboos", desc: "Cơm gia vị thơm ngọt nấu cùng thịt, chanh khô và nho khô đầy hấp dẫn." }
+            },
+            "364": {
+                name: "Iran", capital: "Tehran", iso2: "ir",
+                area: "1.648.195 km²", population: "~89 triệu",
+                greeting: { text: "سلام!", phonetic: "Xa-lam!", lang: "fa-IR", langName: "Tiếng Ba Tư" },
+                skin: { label: "Da sáng đến ô-liu ấm áp vùng Tây Á", tones: ["#F0CCA8", "#D6A87E", "#B38259"] },
+                religion: { icon: "☪️", name: "Hồi giáo dòng Shia (~90%)" },
+                animal: { icon: "🐆", name: "Báo săn châu Á & Mèo Ba Tư", desc: "Mèo Ba Tư lông dài mềm mượt nổi tiếng khắp thế giới về vẻ đáng yêu." },
+                food: { icon: "🍢", name: "Chelo Kabab", desc: "Thịt xiên nướng thơm lừng ăn kèm cơm nghệ tây vàng ươm và cà chua nướng." }
+            },
+            "376": {
+                name: "Israel", capital: "Jerusalem", iso2: "il",
+                area: "22.072 km²", population: "~9,8 triệu",
+                greeting: { text: "שלום!", phonetic: "Sha-lôm!", lang: "he-IL", langName: "Tiếng Do Thái" },
+                skin: { label: "Da sáng đến ô-liu vùng Địa Trung Hải & Trung Đông", tones: ["#F3D3B7", "#D9AC84", "#B5855E"] },
+                religion: { icon: "✡️", name: "Do Thái giáo (~73%), Hồi giáo (~18%)" },
+                animal: { icon: "🐦", name: "Chim đầu rìu Hoopoe", desc: "Loài chim có chiếc mào lông xòe đẹp mắt như chiếc vương miện nhỏ." },
+                food: { icon: "🧆", name: "Falafel & Sốt Hummus", desc: "Viên đậu gà chiên giòn rụm ăn kèm sốt đậu gà nghiền béo ngậy và bánh pita." }
+            },
+            "192": {
+                name: "Cuba", capital: "Havana", iso2: "cu",
+                area: "109.884 km²", population: "~11,2 triệu",
+                greeting: { text: "¡Hola, qué bola!", phonetic: "Ô-la, kê bô-la!", lang: "es-CU", langName: "Tiếng Tây Ban Nha (Cuba)" },
+                skin: { label: "Đa dạng từ da sáng, nâu mật ong đến da nâu đậm vùng Caribe", tones: ["#F1CCA9", "#C58D60", "#7D4E2E"] },
+                religion: { icon: "✝️", name: "Công giáo La Mã (~60%) & Tín ngưỡng dân gian" },
+                animal: { icon: "🐦", name: "Chim ruồi ong (nhỏ nhất thế giới)", desc: "Loài chim nhỏ nhất hành tinh, chỉ dài khoảng 5 cm và nhẹ như một đồng xu!" },
+                food: { icon: "🍲", name: "Ropa Vieja & Cơm đậu đen", desc: "Thịt bò hầm xé sợi sốt cà chua ớt chuông ăn cùng cơm đậu đen thơm bùi." }
+            }
+        };
+
+        // ----------------------------------------------------------------------------
+        // 2. INTELLIGENT REGIONAL FALLBACK (Covers 100% of world territories)
+        // ----------------------------------------------------------------------------
+        function getRegionalFallback(feature, centroid) {
+            const [lat, lng] = centroid || [20, 0];
+            const props = feature.properties || {};
+            const rawName = props.ADMIN || props.NAME || props.name || "Vùng lãnh thổ";
+
+            // Determine geographic region by centroid coordinates
+            if (lat > 35 && lng > -25 && lng < 50) {
+                // Europe
+                return {
+                    name: rawName, capital: "Thủ đô quốc gia", iso2: null,
+                    area: "Thuộc khu vực châu Âu", population: "Đang cập nhật",
+                    greeting: { text: "Hello!", phonetic: "Hê-lô!", lang: "en-GB", langName: "Chào quốc tế" },
+                    skin: { label: "Phổ biến da sáng đến ô-liu đặc trưng châu Âu", tones: ["#FDE8DC", "#EFC9AE", "#D4A37E"] },
+                    religion: { icon: "✝️", name: "Chủ yếu Cơ Đốc giáo & cộng đồng đa văn hóa" },
+                    animal: { icon: "🦊", name: "Cáo đỏ & Hươu châu Âu", desc: "Các loài động vật rừng ôn đới quen thuộc của thiên nhiên châu Âu." },
+                    food: { icon: "🥖", name: "Bánh mì nướng & Phô mai truyền thống", desc: "Ẩm thực châu Âu đậm đà với bánh mì thơm giòn, súp nóng và phô mai." }
+                };
+            } else if (lat < 35 && lat > -36 && lng > -20 && lng < 52) {
+                // Africa
+                return {
+                    name: rawName, capital: "Thủ đô quốc gia", iso2: null,
+                    area: "Thuộc khu vực châu Phi", population: "Đang cập nhật",
+                    greeting: { text: "Jambo! Hello!", phonetic: "Dam-bô! Hê-lô!", lang: "en-US", langName: "Lời chào thân thiện" },
+                    skin: { label: "Da nâu ấm đến nâu đậm khỏe khoắn đặc trưng châu Phi", tones: ["#B57F54", "#7C4D2B", "#4E2D18"] },
+                    religion: { icon: "🌍", name: "Cơ Đốc giáo, Hồi giáo & Tín ngưỡng bản địa phong phú" },
+                    animal: { icon: "🐘", name: "Voi châu Phi & Linh dương", desc: "Thiên nhiên hoang dã kỳ vĩ với những thảo nguyên rộng lớn đầy sức sống." },
+                    food: { icon: "🍲", name: "Món hầm gia vị & Cơm bản địa", desc: "Ẩm thực đậm đà hương thảo mộc, đậu, rau củ và ngũ cốc giàu năng lượng." }
+                };
+            } else if (lng < -30) {
+                // Americas
+                const isLatin = lat < 30;
+                return {
+                    name: rawName, capital: "Thủ đô quốc gia", iso2: null,
+                    area: isLatin ? "Thuộc khu vực Mỹ Latinh" : "Thuộc khu vực Bắc Mỹ", population: "Đang cập nhật",
+                    greeting: isLatin
+                        ? { text: "¡Hola!", phonetic: "Ô-la!", lang: "es-ES", langName: "Tiếng Tây Ban Nha" }
+                        : { text: "Hello!", phonetic: "Hê-lô!", lang: "en-US", langName: "Tiếng Anh" },
+                    skin: { label: "Đa dạng sắc da giao thoa giữa người bản địa, gốc Âu & gốc Phi", tones: ["#F0C9A8", "#C89163", "#8B5A36"] },
+                    religion: { icon: "✝️", name: "Chủ yếu Cơ Đốc giáo (Công giáo & Tin Lành)" },
+                    animal: { icon: "🦜", name: "Vẹt nhiệt đới & Báo sư tử", desc: "Hệ sinh thái phong phú trải dài từ rừng mưa đến những dãy núi hùng vĩ." },
+                    food: { icon: "🌽", name: "Các món từ ngô, đậu & thịt nướng", desc: "Ẩm thực đầy màu sắc với hương vị nhiệt đới tươi ngon." }
+                };
+            } else if (lat < -10 && lng > 110) {
+                // Oceania
+                return {
+                    name: rawName, capital: "Thủ đô quốc gia", iso2: null,
+                    area: "Thuộc châu Đại Dương", population: "Đang cập nhật",
+                    greeting: { text: "Talofa! Hello!", phonetic: "Ta-lô-pha! Hê-lô!", lang: "en-AU", langName: "Chào vùng biển đảo" },
+                    skin: { label: "Da nâu đồng nắng gió đặc trưng cư dân đảo Thái Bình Dương", tones: ["#E2B488", "#BF895A", "#93623B"] },
+                    religion: { icon: "✝️", name: "Chủ yếu Cơ Đốc giáo & văn hóa bản địa biển đảo" },
+                    animal: { icon: "🐢", name: "Rùa biển xanh & Chim thiên đường", desc: "Những sinh vật kỳ diệu của rạn san hô và rừng nhiệt đới hải đảo." },
+                    food: { icon: "🥥", name: "Hải sản tươi & Món nấu nước cốt dừa", desc: "Hương vị biển cả ngọt thanh kết hợp trái cây nhiệt đới tươi mát." }
+                };
+            }
+
+            // Default: Asia
+            return {
+                name: rawName, capital: "Thủ đô quốc gia", iso2: null,
+                area: "Thuộc khu vực châu Á", population: "Đang cập nhật",
+                greeting: { text: "Hello! Xin chào!", phonetic: "Hê-lô!", lang: "en-US", langName: "Chào thân thiện" },
+                skin: { label: "Da vàng ấm đến nâu sáng đặc trưng châu Á", tones: ["#F3CFA4", "#D8A679", "#B27E52"] },
+                religion: { icon: "☸️", name: "Phật giáo, Hồi giáo, Ấn Độ giáo & Tín ngưỡng truyền thống" },
+                animal: { icon: "🐅", name: "Hổ châu Á & Chim trĩ", desc: "Hệ động vật phong phú của lục địa rộng lớn nhất hành tinh." },
+                food: { icon: "🍜", name: "Các món cơm, mì & thảo mộc đặc trưng", desc: "Ẩm thực châu Á hài hòa giữa hương thơm gia vị và nguyên liệu tươi ngon." }
+            };
+        }
+
+        // ----------------------------------------------------------------------------
+        // 3. NATURAL EXTREMES DATASET (Rivers, Mountains, Lakes, Ocean Trenches)
+        // ----------------------------------------------------------------------------
+        const EXTREMES_DATA = [
+            // --- Longest Rivers ---
+            {
+                id: "river-nile", type: "river", icon: "🌊", name: "Sông Nile",
+                lat: 19.5, lng: 32.5, metricLabel: "Chiều dài", metric: "6.650 km",
+                location: "Chảy qua 11 quốc gia Đông Bắc Phi (Ai Cập, Sudan, Uganda...)",
+                facts: [
+                    "Được mệnh danh là 'Món quà của Ai Cập', nuôi dưỡng nền văn minh Kim tự tháp suốt hàng nghìn năm.",
+                    "Chảy từ phía Nam lên phía Bắc và đổ ra biển Địa Trung Hải."
+                ],
+                path: [[-2.0, 32.5], [1.5, 32.5], [4.8, 31.6], [10.0, 32.0], [15.6, 32.5], [19.5, 32.5], [24.0, 32.9], [27.2, 31.2], [30.1, 31.2], [31.5, 31.0]]
+            },
+            {
+                id: "river-amazon", type: "river", icon: "🌊", name: "Sông Amazon",
+                lat: -3.2, lng: -60.0, metricLabel: "Chiều dài", metric: "6.400 km",
+                location: "Nam Mỹ (Peru, Colombia, Brazil)",
+                facts: [
+                    "Là con sông có lưu lượng nước lớn nhất thế giới, chiếm tới 20% lượng nước ngọt đổ ra đại dương.",
+                    "Có hơn 3.000 loài cá sinh sống, trong đó có cá heo hồng Amazon cực kỳ đáng yêu!"
+                ],
+                path: [[-15.5, -71.7], [-9.0, -75.0], [-4.5, -73.5], [-3.8, -70.0], [-3.2, -64.5], [-3.1, -60.0], [-2.2, -55.0], [-1.0, -51.5], [0.0, -49.5]]
+            },
+            {
+                id: "river-yangtze", type: "river", icon: "🌊", name: "Sông Trường Giang",
+                lat: 30.8, lng: 112.0, metricLabel: "Chiều dài", metric: "6.300 km",
+                location: "Trung Quốc (từ cao nguyên Thanh Tạng ra biển Hoa Đông)",
+                facts: [
+                    "Là con sông dài nhất châu Á và là con sông dài nhất chảy trọn vẹn trong một quốc gia.",
+                    "Đập thủy điện Tam Hiệp – nhà máy thủy điện lớn nhất thế giới – nằm trên con sông này."
+                ],
+                path: [[33.5, 91.0], [31.0, 98.5], [27.5, 102.5], [29.5, 106.5], [30.8, 111.5], [30.5, 114.3], [31.5, 118.5], [31.3, 121.8]]
+            },
+            {
+                id: "river-mississippi", type: "river", icon: "🌊", name: "Sông Mississippi-Missouri",
+                lat: 38.6, lng: -90.2, metricLabel: "Chiều dài", metric: "6.275 km",
+                location: "Hoa Kỳ (Bắc Mỹ)",
+                facts: [
+                    "Hệ thống sông lớn nhất Bắc Mỹ, đóng vai trò tuyến giao thông huyết mạch suốt hàng thế kỷ.",
+                    "Tên 'Mississippi' bắt nguồn từ tiếng thổ dân Ojibwe có nghĩa là 'Dòng sông lớn'."
+                ],
+                path: [[45.8, -111.5], [47.5, -101.0], [41.2, -95.9], [38.6, -90.2], [35.1, -90.1], [32.3, -90.9], [29.9, -90.0], [29.1, -89.2]]
+            },
+            {
+                id: "river-mekong", type: "river", icon: "🌊", name: "Sông Mê Kông",
+                lat: 14.0, lng: 105.8, metricLabel: "Chiều dài", metric: "4.350 km",
+                location: "Chảy qua 6 nước: Trung Quốc, Myanmar, Lào, Thái Lan, Campuchia, Việt Nam",
+                facts: [
+                    "Khi chảy vào Việt Nam, sông chia thành nhiều nhánh lớn tạo nên Đồng bằng Sông Cửu Long trù phú.",
+                    "Là nơi sinh sống của loài cá tra dầu khổng lồ nặng tới 300 kg."
+                ],
+                path: [[33.2, 94.5], [28.0, 99.0], [21.5, 100.8], [19.9, 102.1], [17.9, 102.6], [15.1, 105.8], [11.5, 104.9], [10.0, 105.8], [9.6, 106.6]]
+            },
+
+            // --- Highest Mountains ---
+            {
+                id: "mtn-everest", type: "mountain", icon: "⛰️", name: "Đỉnh Everest",
+                lat: 27.988, lng: 86.925, metricLabel: "Độ cao", metric: "8.848,86 m",
+                location: "Dãy Himalaya, biên giới Nepal & Trung Quốc (Tây Tạng)",
+                facts: [
+                    "Là 'Nóc nhà của Thế giới' – ngọn núi cao nhất Trái Đất so với mực nước biển.",
+                    "Mỗi năm đỉnh Everest vẫn tiếp tục cao thêm khoảng 4 mm do mảng kiến tạo Ấn Độ đẩy lên!"
+                ]
+            },
+            {
+                id: "mtn-k2", type: "mountain", icon: "⛰️", name: "Đỉnh K2",
+                lat: 35.881, lng: 76.513, metricLabel: "Độ cao", metric: "8.611 m",
+                location: "Dãy Karakoram, biên giới Pakistan & Trung Quốc",
+                facts: [
+                    "Ngọn núi cao thứ hai thế giới, nổi tiếng với vách đá hình kim tự tháp hùng vĩ.",
+                    "Được mệnh danh là 'Ngọn núi hoang dã' vì địa hình dốc đứng đầy thử thách."
+                ]
+            },
+            {
+                id: "mtn-aconcagua", type: "mountain", icon: "⛰️", name: "Đỉnh Aconcagua",
+                lat: -32.653, lng: -70.011, metricLabel: "Độ cao", metric: "6.961 m",
+                location: "Dãy Andes, Argentina (Nam Mỹ)",
+                facts: [
+                    "Là ngọn núi cao nhất ở cả châu Mỹ và toàn bộ Tây bán cầu.",
+                    "Dù rất cao nhưng đây là đỉnh núi cao nhất ngoài châu Á."
+                ]
+            },
+            {
+                id: "mtn-denali", type: "mountain", icon: "⛰️", name: "Đỉnh Denali",
+                lat: 63.069, lng: -151.007, metricLabel: "Độ cao", metric: "6.190 m",
+                location: "Bang Alaska, Hoa Kỳ (Bắc Mỹ)",
+                facts: [
+                    "Ngọn núi cao nhất Bắc Mỹ; tên 'Denali' trong tiếng bản địa nghĩa là 'Đấng Vĩ Đại'.",
+                    "Nằm gần vòng Bắc Cực nên đỉnh núi quanh năm phủ tuyết trắng xóa."
+                ]
+            },
+            {
+                id: "mtn-kilimanjaro", type: "mountain", icon: "⛰️", name: "Đỉnh Kilimanjaro",
+                lat: -3.067, lng: 37.355, metricLabel: "Độ cao", metric: "5.895 m",
+                location: "Tanzania (Đông Phi)",
+                facts: [
+                    "Ngọn núi cao nhất châu Phi và là ngọn núi đứng độc lập cao nhất thế giới.",
+                    "Dù nằm rất gần xích đạo nóng bức, trên đỉnh núi vẫn có chỏm băng tuyết kỳ diệu."
+                ]
+            },
+            {
+                id: "mtn-elbrus", type: "mountain", icon: "⛰️", name: "Đỉnh Elbrus",
+                lat: 43.35, lng: 42.445, metricLabel: "Độ cao", metric: "5.642 m",
+                location: "Dãy Caucasus, Nga (Châu Âu)",
+                facts: [
+                    "Là ngọn núi cao nhất châu Âu, thực chất là một ngọn núi lửa hai đỉnh đã ngủ yên.",
+                    "Có tới 22 dòng sông băng chảy xuống từ sườn núi."
+                ]
+            },
+            {
+                id: "mtn-fansipan", type: "mountain", icon: "⛰️", name: "Đỉnh Fansipan",
+                lat: 22.303, lng: 103.775, metricLabel: "Độ cao", metric: "3.143 m",
+                location: "Dãy Hoàng Liên Sơn, Lào Cai (Việt Nam)",
+                facts: [
+                    "Được mệnh danh là 'Nóc nhà Đông Dương' với biển mây bồng bềnh tuyệt đẹp.",
+                    "Nơi đây có rừng hoa đỗ quyên cổ thụ nở rực rỡ mỗi độ xuân về."
+                ]
+            },
+
+            // --- Largest Lakes ---
+            {
+                id: "lake-caspian", type: "lake", icon: "💧", name: "Biển Caspi",
+                lat: 41.7, lng: 50.7, metricLabel: "Diện tích", metric: "371.000 km²",
+                location: "Giữa châu Âu và châu Á (Nga, Kazakhstan, Iran, Azerbaijan, Turkmenistan)",
+                facts: [
+                    "Là hồ nước nội địa lớn nhất thế giới, rộng hơn cả nước Nhật Bản!",
+                    "Nước hồ có vị mặn nhẹ nên người xưa gọi là 'Biển Caspi'."
+                ]
+            },
+            {
+                id: "lake-superior", type: "lake", icon: "💧", name: "Hồ Thượng (Superior)",
+                lat: 47.7, lng: -87.5, metricLabel: "Diện tích", metric: "82.100 km²",
+                location: "Biên giới Hoa Kỳ & Canada (Ngũ Đại Hồ)",
+                facts: [
+                    "Là hồ nước ngọt có diện tích bề mặt lớn nhất thế giới.",
+                    "Lượng nước trong hồ đủ để phủ ngập toàn bộ Bắc và Nam Mỹ sâu tới 30 cm!"
+                ]
+            },
+            {
+                id: "lake-victoria", type: "lake", icon: "💧", name: "Hồ Victoria",
+                lat: -1.0, lng: 33.0, metricLabel: "Diện tích", metric: "68.800 km²",
+                location: "Đông Phi (Tanzania, Uganda, Kenya)",
+                facts: [
+                    "Hồ lớn nhất châu Phi và là hồ nhiệt đới rộng nhất hành tinh.",
+                    "Là một trong những nguồn nước chính tạo nên dòng sông Nile huyền thoại."
+                ]
+            },
+            {
+                id: "lake-baikal", type: "lake", icon: "💧", name: "Hồ Baikal",
+                lat: 53.5, lng: 108.2, metricLabel: "Độ sâu / Diện tích", metric: "Sâu 1.642 m • 31.722 km²",
+                location: "Vùng Siberia, Liên bang Nga",
+                facts: [
+                    "Là hồ nước ngọt sâu nhất và lâu đời nhất thế giới (khoảng 25 triệu năm tuổi).",
+                    "Chứa tới 20% tổng lượng nước ngọt lỏng trên bề mặt Trái Đất và có loài hải cẩu nước ngọt độc đáo."
+                ]
+            },
+
+            // --- Deepest Ocean Trenches ---
+            {
+                id: "trench-mariana", type: "trench", icon: "🕳️", name: "Rãnh Mariana",
+                lat: 11.37, lng: 142.59, metricLabel: "Độ sâu tối đa", metric: "10.984 m (Challenger Deep)",
+                location: "Tây Thái Bình Dương, gần quần đảo Mariana",
+                facts: [
+                    "Là điểm sâu nhất trong đại dương trên Trái Đất – nếu đặt đỉnh Everest xuống đáy, đỉnh núi vẫn ngập dưới nước hơn 2 km!",
+                    "Áp suất dưới đáy lớn gấp hơn 1.000 lần áp suất khí quyển trên mặt đất."
+                ]
+            },
+            {
+                id: "trench-tonga", type: "trench", icon: "🕳️", name: "Rãnh Tonga",
+                lat: -23.25, lng: -174.73, metricLabel: "Độ sâu tối đa", metric: "10.882 m (Horizon Deep)",
+                location: "Tây Nam Thái Bình Dương, gần đảo quốc Tonga",
+                facts: [
+                    "Là khe rãnh sâu nhất Nam bán cầu và sâu thứ hai trên toàn cầu.",
+                    "Nằm trên Vành đai lửa Thái Bình Dương với nhiều hoạt động kiến tạo mạnh mẽ."
+                ]
+            },
+            {
+                id: "trench-philippine", type: "trench", icon: "🕳️", name: "Rãnh Philippines",
+                lat: 10.4, lng: 126.6, metricLabel: "Độ sâu tối đa", metric: "10.540 m (Galathea Depth)",
+                location: "Biển Philippines, Tây Thái Bình Dương",
+                facts: [
+                    "Chạy dài khoảng 1.320 km dọc theo bờ đông quần đảo Philippines.",
+                    "Là nơi sinh sống của nhiều loài sinh vật biển sâu phát quang sinh học kỳ ảo."
+                ]
+            },
+            {
+                id: "trench-puerto-rico", type: "trench", icon: "🕳️", name: "Rãnh Puerto Rico",
+                lat: 19.7, lng: -67.3, metricLabel: "Độ sâu tối đa", metric: "8.376 m (Milwaukee Deep)",
+                location: "Giữa Biển Caribe và Đại Tây Dương",
+                facts: [
+                    "Là điểm sâu nhất của toàn bộ Đại Tây Dương.",
+                    "Rãnh hình thành nơi mảng kiến tạo Caribe và Bắc Mỹ trượt qua nhau."
+                ]
+            },
+            {
+                id: "trench-java", type: "trench", icon: "🕳️", name: "Rãnh Java (Sunda)",
+                lat: -10.3, lng: 109.9, metricLabel: "Độ sâu tối đa", metric: "7.290 m",
+                location: "Đông Bắc Ấn Độ Dương, phía nam đảo Java (Indonesia)",
+                facts: [
+                    "Là khe rãnh sâu nhất của Ấn Độ Dương, dài tới 3.200 km.",
+                    "Đánh dấu ranh giới kiến tạo giữa mảng Ấn Độ-Úc và mảng Á-Âu."
+                ]
+            }
+        ];
+
+        // ----------------------------------------------------------------------------
+        // 4. FIVE MAJOR OCEANS DATASET
+        // ----------------------------------------------------------------------------
+        const OCEANS_DATA = [
+            {
+                id: "pacific", name: "Thái Bình Dương", enName: "Pacific Ocean",
+                lat: 5, lng: -155,
+                area: "165,2 triệu km²", share: 46,
+                avgDepth: "4.280 m", deepest: "Rãnh Mariana (10.984 m)",
+                temp: "Từ -1,4°C ở vùng cực đến ~30°C quanh xích đạo",
+                currents: "Dòng hải lưu nóng Kuroshio, dòng lạnh Humboldt & hải lưu Xích đạo",
+                ecosystem: "Sở hữu Rạn san hô Great Barrier lớn nhất hành tinh, cá voi xanh, cá heo, rùa biển và hàng chục nghìn hòn đảo xanh."
+            },
+            {
+                id: "atlantic", name: "Đại Tây Dương", enName: "Atlantic Ocean",
+                lat: 18, lng: -38,
+                area: "106,5 triệu km²", share: 29,
+                avgDepth: "3.646 m", deepest: "Rãnh Puerto Rico (8.376 m)",
+                temp: "Từ -2°C vùng cực Bắc đến ~29°C vùng biển Caribe",
+                currents: "Dòng hải lưu nóng Gulf Stream (giúp châu Âu ấm áp) & dòng lạnh Canary",
+                ecosystem: "Ngôi nhà của cá voi lưng gù, cá heo mũi chai, lợn biển Manatee và dãy núi ngầm Giữa Đại Tây Dương dài nhất Trái Đất."
+            },
+            {
+                id: "indian", name: "Ấn Độ Dương", enName: "Indian Ocean",
+                lat: -16, lng: 78,
+                area: "70,6 triệu km²", share: 20,
+                avgDepth: "3.741 m", deepest: "Rãnh Java / Sunda (7.290 m)",
+                temp: "Ấm nhất thế giới, trung bình 22°C – 28°C quanh năm",
+                currents: "Dòng hải lưu gió mùa đảo chiều theo mùa & dòng nóng Agulhas",
+                ecosystem: "Rừng ngập mặn, rạn san hô rực rỡ quanh Maldives, cá đuối manta khổng lồ, cá mập voi hiền lành và bò biển Dugong."
+            },
+            {
+                id: "southern", name: "Nam Đại Dương", enName: "Southern Ocean",
+                lat: -62, lng: 15,
+                area: "20,3 triệu km²", share: 6,
+                avgDepth: "3.270 m", deepest: "Rãnh Nam Sandwich (7.432 m)",
+                temp: "Rất lạnh, dao động từ -2°C đến 10°C",
+                currents: "Dòng hải lưu Vòng Nam Cực – dòng hải lưu mạnh nhất Trái Đất",
+                ecosystem: "Thiên đường của chim cánh cụt Hoàng đế, hải cẩu Weddell, cá voi sát thủ và hàng tỷ tấn nhuyễn thể Krill."
+            },
+            {
+                id: "arctic", name: "Bắc Băng Dương", enName: "Arctic Ocean",
+                lat: 82, lng: 10,
+                area: "14,1 triệu km²", share: 4,
+                avgDepth: "1.205 m", deepest: "Vực Molloy (5.550 m)",
+                temp: "Lạnh giá quanh năm, bề mặt thường xuyên có băng trôi (-1,8°C đến 2°C)",
+                currents: "Dòng hải lưu Beaufort Gyre & dòng chảy xuyên cực Transpolar Drift",
+                ecosystem: "Nơi sinh sống của gấu Bắc Cực, kỳ lân biển Narwhal có chiếc ngà xoắn kỳ diệu, cá voi trắng Beluga và hải mã."
+            }
+        ];
+
+        // ----------------------------------------------------------------------------
+        // 5. DUAL-LAYER NATIVE FEMALE GREETING ENGINE (Google TTS + Web Speech API)
+        // ----------------------------------------------------------------------------
+        let cachedVoices = [];
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                cachedVoices = window.speechSynthesis.getVoices() || [];
+            }
+        }
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        const FEMALE_VOICE_HINTS = [
+            'female', 'woman', 'girl', 'hoaimy', 'linh', 'mai', 'kyoko', 'o-ren', 'haruka', 'nanami',
+            'yuna', 'sora', 'sunhi', 'tingting', 'ting-ting', 'xiaoxiao', 'yaoyao', 'mei-jia', 'kanya',
+            'premi', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'aria', 'jenny',
+            'amelie', 'audrey', 'denise', 'hortense', 'anna', 'katja', 'hedda', 'alice', 'elsa',
+            'monica', 'paulina', 'helena', 'elena', 'luciana', 'francisca', 'milena', 'svetlana',
+            'irina', 'lekha', 'swara', 'laila', 'mariam', 'zariyah', 'yelda', 'emel', 'melina',
+            'nora', 'alva', 'ellen', 'zosia', 'joana', 'damayanti', 'google'
+        ];
+
+        // Reusable Audio instance for reliable playback on iPad Safari, Chrome & Edge
+        const greetingAudio = new Audio();
+        greetingAudio.preload = 'auto';
+        let greetingPlayToken = 0;
+        let greetingTimeoutId = null;
+        let activeSpeechDelayId = null;
+        let activeGreetingBtn = null;
+
+        function setGreetingSpeakingUI(active, btnElement) {
+            const target = btnElement || activeGreetingBtn || document.getElementById('btn-replay-greeting');
+            if (active && btnElement) {
+                activeGreetingBtn = btnElement;
+            }
+            if (target) {
+                target.classList.toggle('speaking', active);
+            }
+            if (!active) {
+                activeGreetingBtn = null;
+            }
+        }
+
+        function normalizeTtsLang(langCode) {
+            if (!langCode) return 'en';
+            const raw = String(langCode).trim().replace('_', '-');
+            const lower = raw.toLowerCase();
+            if (lower === 'zh-cn' || lower === 'zh-hans') return 'zh-CN';
+            if (lower === 'zh-tw' || lower === 'zh-hant') return 'zh-TW';
+            const base = lower.split('-')[0];
+            const specialMap = {
+                fil: 'tl',
+                nb: 'no',
+                nn: 'no',
+                he: 'he',
+                iw: 'he'
+            };
+            return specialMap[base] || base;
+        }
+
+        function stopCountryGreeting() {
+            greetingPlayToken++;
+            clearTimeout(greetingTimeoutId);
+            clearTimeout(activeSpeechDelayId);
+            greetingTimeoutId = null;
+            activeSpeechDelayId = null;
+
+            try {
+                greetingAudio.onplaying = null;
+                greetingAudio.onended = null;
+                greetingAudio.onerror = null;
+                greetingAudio.pause();
+                greetingAudio.currentTime = 0;
+            } catch (e) {}
+
+            try {
+                if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {}
+
+            setGreetingSpeakingUI(false);
+        }
+
+        function pickFemaleVoiceForLang(langCode) {
+            if (!cachedVoices.length) loadVoices();
+            if (!cachedVoices.length) return null;
+
+            const exactLang = String(langCode || '').toLowerCase().replace('_', '-');
+            const baseLang = exactLang.split('-')[0];
+
+            const exactMatches = cachedVoices.filter(v => v.lang.toLowerCase().replace('_', '-') === exactLang);
+            const baseMatches = cachedVoices.filter(v => {
+                const vl = v.lang.toLowerCase().replace('_', '-');
+                return vl === baseLang || vl.startsWith(baseLang + '-');
+            });
+
+            const pool = exactMatches.length ? exactMatches : baseMatches;
+            if (!pool.length) return null;
+
+            const femaleMatch = pool.find(v =>
+                FEMALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h))
+            );
+            return femaleMatch || pool[0];
+        }
+
+        function pickBestFallbackFemaleVoice() {
+            if (!cachedVoices.length) loadVoices();
+            if (!cachedVoices.length) return null;
+
+            const enVoices = cachedVoices.filter(v => v.lang.toLowerCase().startsWith('en'));
+            const enFemale = enVoices.find(v =>
+                FEMALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h))
+            );
+            if (enFemale) return enFemale;
+            if (enVoices.length) return enVoices[0];
+
+            const anyFemale = cachedVoices.find(v =>
+                FEMALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h))
+            );
+            return anyFemale || cachedVoices[0];
+        }
+
+        function speakWithWebSpeechFallback(greetingObj, token, btnElement) {
+            if (token !== greetingPlayToken) return;
+            if (!('speechSynthesis' in window)) {
+                setGreetingSpeakingUI(false, btnElement);
+                showToast("Trình duyệt không hỗ trợ phát giọng nói.");
+                return;
+            }
+
+            try {
+                const synth = window.speechSynthesis;
+                if (synth.speaking || synth.pending) {
+                    synth.cancel();
+                }
+                if (typeof synth.resume === 'function') {
+                    synth.resume();
+                }
+
+                // Small ~60ms delay prevents Chrome from swallowing the utterance after cancel()
+                activeSpeechDelayId = setTimeout(() => {
+                    if (token !== greetingPlayToken) return;
+
+                    const targetLang = greetingObj.lang || 'en-US';
+                    const nativeVoice = pickFemaleVoiceForLang(targetLang);
+                    const utter = new SpeechSynthesisUtterance();
+
+                    if (nativeVoice) {
+                        // Device has native voice -> speak original native greeting text
+                        utter.voice = nativeVoice;
+                        utter.lang = nativeVoice.lang || targetLang;
+                        utter.text = greetingObj.text;
+                        utter.rate = 0.94;
+                        utter.pitch = 1.15;
+                    } else {
+                        // Device lacks native voice -> speak Latin phonetic with best female English/default voice
+                        const fallbackVoice = pickBestFallbackFemaleVoice();
+                        if (fallbackVoice) {
+                            utter.voice = fallbackVoice;
+                            utter.lang = fallbackVoice.lang || 'en-US';
+                        } else {
+                            utter.lang = 'en-US';
+                        }
+                        utter.text = greetingObj.phonetic || greetingObj.text;
+                        utter.rate = 0.88;
+                        utter.pitch = 1.15;
+                    }
+
+                    utter.volume = 1.0;
+                    utter.onstart = () => {
+                        if (token === greetingPlayToken) setGreetingSpeakingUI(true, btnElement);
+                    };
+                    utter.onend = () => {
+                        if (token === greetingPlayToken) setGreetingSpeakingUI(false, btnElement);
+                    };
+                    utter.onerror = () => {
+                        if (token === greetingPlayToken) setGreetingSpeakingUI(false, btnElement);
+                    };
+
+                    setGreetingSpeakingUI(true, btnElement);
+                    synth.speak(utter);
+                }, 60);
+            } catch (err) {
+                console.warn("Web Speech fallback error:", err);
+                if (token === greetingPlayToken) setGreetingSpeakingUI(false, btnElement);
+            }
+        }
+
+        function playCountryGreeting(countryData, btnElement) {
+            const greetingObj = (countryData && countryData.greeting) ? countryData.greeting : countryData;
+            if (!greetingObj || !greetingObj.text) return;
+
+            stopCountryGreeting();
+            const token = greetingPlayToken;
+            const targetBtn = btnElement || document.getElementById('btn-replay-greeting');
+            setGreetingSpeakingUI(true, targetBtn);
+
+            let fellBack = false;
+            const triggerFallback = () => {
+                if (fellBack || token !== greetingPlayToken) return;
+                fellBack = true;
+                clearTimeout(greetingTimeoutId);
+                greetingTimeoutId = null;
+                try {
+                    greetingAudio.onplaying = null;
+                    greetingAudio.onended = null;
+                    greetingAudio.onerror = null;
+                    greetingAudio.pause();
+                } catch (e) {}
+                speakWithWebSpeechFallback(greetingObj, token, targetBtn);
+            };
+
+            // Layer 1 (Primary): Native female voice via Google Translate TTS Audio
+            const ttsLang = normalizeTtsLang(greetingObj.lang);
+            const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(ttsLang)}&q=${encodeURIComponent(greetingObj.text)}`;
+
+            greetingAudio.onplaying = () => {
+                if (token !== greetingPlayToken) return;
+                clearTimeout(greetingTimeoutId);
+                greetingTimeoutId = null;
+                setGreetingSpeakingUI(true, targetBtn);
+            };
+
+            greetingAudio.onended = () => {
+                if (token !== greetingPlayToken) return;
+                clearTimeout(greetingTimeoutId);
+                greetingTimeoutId = null;
+                setGreetingSpeakingUI(false, targetBtn);
+            };
+
+            greetingAudio.onerror = () => {
+                triggerFallback();
+            };
+
+            // 2.5s timeout safeguard to switch seamlessly to Layer 2 if blocked/slow
+            greetingTimeoutId = setTimeout(() => {
+                triggerFallback();
+            }, 2500);
+
+            try {
+                greetingAudio.src = ttsUrl;
+                greetingAudio.volume = 1.0;
+                const playPromise = greetingAudio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => triggerFallback());
+                }
+            } catch (e) {
+                triggerFallback();
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 6. WEB AUDIO API: GENTLE OCEAN WAVES AMBIENT SYNTHESIZER
+        // ----------------------------------------------------------------------------
+        const OceanAudio = {
+            ctx: null,
+            masterGain: null,
+            isPlaying: false,
+            userEnabled: false,
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+
+                this.ctx = new AudioCtx();
+                // Create 4 seconds of soft pink-ish noise buffer
+                const bufferSize = this.ctx.sampleRate * 4;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+                    b6 = white * 0.115926;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                // Lowpass filter for warm surf sound
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 420;
+                filter.Q.value = 0.7;
+
+                // Slow LFO to modulate wave swelling every ~8 seconds
+                const lfo = this.ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.12;
+                const lfoFilterGain = this.ctx.createGain();
+                lfoFilterGain.gain.value = 260;
+                lfo.connect(lfoFilterGain);
+                lfoFilterGain.connect(filter.frequency);
+
+                const waveGain = this.ctx.createGain();
+                waveGain.gain.value = 0.55;
+                const lfoAmpGain = this.ctx.createGain();
+                lfoAmpGain.gain.value = 0.3;
+                lfo.connect(lfoAmpGain);
+                lfoAmpGain.connect(waveGain.gain);
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.0001;
+
+                noise.connect(filter);
+                filter.connect(waveGain);
+                waveGain.connect(this.masterGain);
+                this.masterGain.connect(this.ctx.destination);
+
+                noise.start();
+                lfo.start();
+            },
+
+            start() {
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                    this.masterGain.gain.setTargetAtTime(0.42, this.ctx.currentTime, 0.8);
+                    this.isPlaying = true;
+                    updateSoundUI();
+                } catch (e) {}
+            },
+
+            stop() {
+                try {
+                    if (!this.ctx || !this.masterGain) return;
+                    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+                    this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.5);
+                    this.isPlaying = false;
+                    updateSoundUI();
+                } catch (e) {}
+            },
+
+            toggle() {
+                this.userEnabled = !this.isPlaying;
+                if (this.userEnabled) this.start();
+                else this.stop();
+            }
+        };
+
+        // Cute synthesized "pop / boing" sound when clicking a territory (Web Audio API)
+        let fxAudioCtx = null;
+        function playPopBoingSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!fxAudioCtx) fxAudioCtx = new AudioCtx();
+                if (fxAudioCtx.state === 'suspended') fxAudioCtx.resume();
+
+                const now = fxAudioCtx.currentTime;
+                const osc = fxAudioCtx.createOscillator();
+                const gain = fxAudioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(290, now);
+                osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+                osc.frequency.exponentialRampToValueAtTime(460, now + 0.19);
+                osc.frequency.exponentialRampToValueAtTime(540, now + 0.25);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.11, now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+
+                osc.connect(gain);
+                gain.connect(fxAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            } catch (e) {}
+        }
+
+        // ----------------------------------------------------------------------------
+        // 7. APPLICATION STATE & HELPERS
+        // ----------------------------------------------------------------------------
+        const state = {
+            mode: 'countries', // 'countries' | 'extremes' | 'oceans'
+            countriesFeatures: [],
+            hoveredPolygon: null,
+            selectedCountryId: null,
+            selectedExtremeId: null,
+            selectedOceanId: null,
+            plantedFlag: null,
+            bounceAltitude: 0.06,
+            bounceAnimId: null,
+            autoRotate: true,
+            activeFilters: { river: true, mountain: true, lake: true, trench: true },
+            globe: null
+        };
+
+        // Bright, candy-colored kid-friendly pastel palette for Mode 1 countries
+        const PASTEL_PALETTE = [
+            '#FF8FAB', '#FFD166', '#72EFDD', '#A0C4FF', '#CAFFBF',
+            '#FFADAD', '#BDB2FF', '#FFC6FF', '#9BF6FF', '#FDFFB6',
+            '#FF9F68', '#80ED99', '#F4A261', '#A9DEF9', '#E4C1F9',
+            '#FCF6BD', '#D0F4DE', '#FF99C8', '#90E0EF', '#FDE4CF'
+        ];
+
+        function hashString(str) {
+            let h = 0;
+            for (let i = 0; i < str.length; i++) {
+                h = ((h << 5) - h) + str.charCodeAt(i);
+                h |= 0;
+            }
+            return Math.abs(h);
+        }
+
+        function getCountryPastel(feature) {
+            const id = String(feature.id || feature.properties.name || '0');
+            return PASTEL_PALETTE[hashString(id) % PASTEL_PALETTE.length];
+        }
+
+        // Compute visual centroid of a GeoJSON Polygon/MultiPolygon
+        function computeCentroid(feature) {
+            try {
+                let bestRing = [];
+                if (feature.geometry.type === 'Polygon') {
+                    bestRing = feature.geometry.coordinates[0];
+                } else if (feature.geometry.type === 'MultiPolygon') {
+                    // Choose the largest polygon ring so camera focuses on mainland
+                    feature.geometry.coordinates.forEach(poly => {
+                        if (poly[0] && poly[0].length > bestRing.length) {
+                            bestRing = poly[0];
+                        }
+                    });
+                }
+                if (!bestRing.length) return [20, 0];
+                let sumLng = 0, sumLat = 0;
+                bestRing.forEach(([lng, lat]) => {
+                    sumLng += lng;
+                    sumLat += lat;
+                });
+                return [sumLat / bestRing.length, sumLng / bestRing.length];
+            } catch (e) {
+                return [20, 0];
+            }
+        }
+
+        function getCountryData(feature) {
+            const props = feature.properties || {};
+            let rawId = feature.id != null ? String(feature.id).padStart(3, '0') : '';
+
+            // Support ne_110m GeoJSON properties (ISO_N3 / ISO_A2)
+            if ((!rawId || !COUNTRIES_DB[rawId]) && props.ISO_N3 && props.ISO_N3 !== '-99') {
+                rawId = String(props.ISO_N3).padStart(3, '0');
+            }
+            const iso2Prop = (props.ISO_A2 || props.iso_a2 || props.iso2 || '').toLowerCase();
+            if ((!rawId || !COUNTRIES_DB[rawId]) && iso2Prop && iso2Prop !== '-99' && ISO_A2_TO_NUM[iso2Prop]) {
+                rawId = ISO_A2_TO_NUM[iso2Prop];
+            }
+
+            if (rawId && COUNTRIES_DB[rawId]) {
+                return COUNTRIES_DB[rawId];
+            }
+
+            const fallback = getRegionalFallback(feature, computeCentroid(feature));
+            const resolvedIso2 = (iso2Prop && iso2Prop !== '-99') ? iso2Prop : (ISO_NUM_TO_A2[rawId] || null);
+            if (resolvedIso2) fallback.iso2 = resolvedIso2;
+            if (props.ADMIN || props.NAME || props.name) {
+                fallback.name = props.ADMIN || props.NAME || props.name;
+            }
+            return fallback;
+        }
+
+        // Complete ISO 3166-1 Numeric -> ISO2 lookup table for seamless normalization
+        const ISO_NUM_TO_A2 = {
+            "004":"af","008":"al","012":"dz","024":"ao","032":"ar","051":"am","036":"au","040":"at","031":"az",
+            "044":"bs","050":"bd","112":"by","056":"be","084":"bz","204":"bj","064":"bt","068":"bo","070":"ba",
+            "072":"bw","076":"br","096":"bn","100":"bg","854":"bf","108":"bi","116":"kh","120":"cm","124":"ca",
+            "140":"cf","148":"td","152":"cl","156":"cn","170":"co","178":"cg","180":"cd","188":"cr","384":"ci",
+            "191":"hr","192":"cu","196":"cy","203":"cz","208":"dk","262":"dj","214":"do","218":"ec","818":"eg",
+            "222":"sv","226":"gq","232":"er","233":"ee","748":"sz","231":"et","242":"fj","246":"fi","250":"fr",
+            "266":"ga","270":"gm","268":"ge","276":"de","288":"gh","300":"gr","304":"gl","320":"gt","324":"gn",
+            "624":"gw","328":"gy","332":"ht","340":"hn","348":"hu","352":"is","356":"in","360":"id","364":"ir",
+            "368":"iq","372":"ie","376":"il","380":"it","388":"jm","392":"jp","400":"jo","398":"kz","404":"ke",
+            "408":"kp","410":"kr","414":"kw","417":"kg","418":"la","428":"lv","422":"lb","426":"ls","430":"lr",
+            "434":"ly","440":"lt","442":"lu","450":"mg","454":"mw","458":"my","466":"ml","478":"mr","484":"mx",
+            "498":"md","496":"mn","499":"me","504":"ma","508":"mz","104":"mm","516":"na","524":"np","528":"nl",
+            "540":"nc","554":"nz","558":"ni","562":"ne","566":"ng","807":"mk","578":"no","512":"om","586":"pk",
+            "275":"ps","591":"pa","598":"pg","600":"py","604":"pe","608":"ph","616":"pl","620":"pt","630":"pr",
+            "634":"qa","642":"ro","643":"ru","646":"rw","682":"sa","686":"sn","688":"rs","694":"sl","702":"sg",
+            "703":"sk","705":"si","090":"sb","706":"so","710":"za","728":"ss","724":"es","144":"lk","729":"sd",
+            "740":"sr","752":"se","756":"ch","760":"sy","158":"tw","762":"tj","834":"tz","764":"th","626":"tl",
+            "768":"tg","780":"tt","788":"tn","792":"tr","795":"tm","800":"ug","804":"ua","784":"ae","826":"gb",
+            "840":"us","858":"uy","860":"uz","548":"vu","862":"ve","704":"vn","887":"ye","894":"zm","716":"zw"
+        };
+        const ISO_A2_TO_NUM = Object.fromEntries(Object.entries(ISO_NUM_TO_A2).map(([k, v]) => [v, k]));
+
+        // Toast helper
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden-toast');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden-toast'), 2800);
+        }
+
+        function updateSoundUI() {
+            const icon = document.getElementById('ocean-sound-icon');
+            const btn = document.getElementById('btn-ocean-sound');
+            if (OceanAudio.isPlaying) {
+                icon.textContent = '🔊';
+                btn.classList.add('toy-btn-sky');
+            } else {
+                icon.textContent = '🔇';
+                btn.classList.remove('toy-btn-sky');
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 8. GLOBE.GL + THREE.JS ENGINE INITIALIZATION & ROBUST MULTI-SOURCE LOADER
+        // ----------------------------------------------------------------------------
+        function makePoly(id, name, coords) {
+            const ring = coords.slice();
+            const first = ring[0];
+            const last = ring[ring.length - 1];
+            if (first[0] !== last[0] || first[1] !== last[1]) ring.push(first);
+            return {
+                type: 'Feature',
+                id: String(id).padStart(3, '0'),
+                properties: { name, ISO_N3: String(id).padStart(3, '0'), ISO_A2: (ISO_NUM_TO_A2[String(id).padStart(3, '0')] || '').toUpperCase() },
+                geometry: { type: 'Polygon', coordinates: [ring] }
+            };
+        }
+
+        // Embedded simplified offline GeoJSON fallback (~35 major countries across all continents)
+        function getEmbeddedFallbackCountries() {
+            return [
+                makePoly("704", "Vietnam", [[102.2,22.8],[105.0,23.3],[108.0,21.5],[109.4,13.0],[105.0,8.6],[104.0,10.5],[107.0,15.5],[104.5,19.5]]),
+                makePoly("392", "Japan", [[130.0,31.5],[136.0,34.5],[141.0,36.5],[145.5,43.5],[141.5,45.2],[138.0,38.0],[131.0,34.0]]),
+                makePoly("410", "South Korea", [[126.2,37.8],[129.4,38.2],[129.3,35.1],[126.4,34.6]]),
+                makePoly("156", "China", [[75.0,39.0],[88.0,49.0],[118.0,50.0],[134.0,48.0],[124.0,40.0],[122.0,31.0],[114.0,22.2],[106.0,22.5],[98.0,25.0],[80.0,32.0]]),
+                makePoly("764", "Thailand", [[98.0,19.8],[105.5,18.0],[105.2,14.5],[101.0,12.5],[100.5,6.5],[98.5,8.5],[98.8,14.0]]),
+                makePoly("356", "India", [[68.5,23.5],[74.0,34.5],[81.0,31.0],[96.0,28.0],[88.5,21.8],[80.2,13.0],[77.5,8.1],[73.0,18.5]]),
+                makePoly("360", "Indonesia", [[95.5,5.5],[106.0,-6.0],[115.0,-8.5],[127.0,-3.0],[140.5,-2.5],[140.5,-8.0],[119.0,-6.0],[104.0,-2.0]]),
+                makePoly("458", "Malaysia", [[100.0,6.5],[104.0,1.5],[118.5,5.5],[115.0,1.2],[101.5,3.0]]),
+                makePoly("608", "Philippines", [[120.0,18.5],[123.0,16.0],[126.2,7.0],[122.0,6.5],[120.0,13.5]]),
+                makePoly("036", "Australia", [[114.0,-22.0],[129.0,-14.5],[142.5,-11.0],[153.5,-28.0],[149.0,-37.5],[138.0,-35.5],[115.5,-34.5]]),
+                makePoly("554", "New Zealand", [[167.0,-46.0],[174.0,-41.5],[178.0,-37.5],[173.0,-35.0],[170.5,-42.5]]),
+                makePoly("250", "France", [[-4.5,48.5],[2.5,51.0],[8.0,49.0],[7.2,43.7],[3.0,42.5],[-1.8,43.3]]),
+                makePoly("826", "United Kingdom", [[-5.8,50.1],[1.7,51.3],[-1.5,55.5],[-5.0,58.6],[-7.5,55.0],[-4.8,51.8]]),
+                makePoly("276", "Germany", [[6.0,51.0],[9.0,54.8],[14.2,53.8],[14.8,51.0],[13.0,47.5],[7.6,47.6]]),
+                makePoly("380", "Italy", [[7.0,45.8],[13.5,46.5],[18.4,40.2],[15.6,38.0],[12.5,41.8],[8.5,44.2]]),
+                makePoly("724", "Spain", [[-9.2,43.0],[3.2,42.4],[0.5,38.5],[-5.5,36.0],[-7.5,37.2],[-7.0,41.8]]),
+                makePoly("643", "Russia", [[29.0,60.0],[40.0,68.0],[70.0,72.0],[135.0,71.0],[178.0,66.0],[160.0,55.0],[135.0,44.0],[105.0,51.0],[60.0,51.0],[38.0,47.0]]),
+                makePoly("578", "Norway", [[5.0,59.0],[11.5,60.0],[20.0,69.5],[30.5,70.2],[15.0,68.0],[6.0,62.5]]),
+                makePoly("752", "Sweden", [[11.5,58.0],[18.5,59.3],[23.8,66.0],[20.5,69.0],[14.0,63.0],[13.0,55.5]]),
+                makePoly("804", "Ukraine", [[22.5,48.5],[31.0,52.2],[39.5,49.5],[36.0,45.0],[29.5,46.0]]),
+                makePoly("616", "Poland", [[14.3,53.8],[22.8,54.3],[23.8,50.5],[18.8,49.4],[14.8,51.0]]),
+                makePoly("300", "Greece", [[19.5,39.8],[26.2,41.5],[24.0,37.5],[22.5,36.4],[20.5,38.5]]),
+                makePoly("792", "Turkey", [[26.2,40.0],[36.0,42.0],[44.5,39.8],[43.5,37.2],[36.0,36.5],[27.2,37.0]]),
+                makePoly("840", "United States", [[-124.5,48.5],[-95.0,49.0],[-67.0,45.0],[-75.0,35.0],[-80.5,25.5],[-97.0,26.0],[-117.0,32.5],[-124.2,41.5]]),
+                makePoly("124", "Canada", [[-140.0,69.0],[-95.0,72.0],[-62.0,66.0],[-53.0,47.5],[-67.0,45.0],[-95.0,49.0],[-124.5,49.0],[-139.0,60.0]]),
+                makePoly("484", "Mexico", [[-117.0,32.5],[-97.0,26.0],[-87.0,21.2],[-92.0,15.0],[-105.0,19.5],[-112.0,28.0]]),
+                makePoly("076", "Brazil", [[-70.0,2.0],[-50.0,1.5],[-35.0,-6.0],[-40.0,-22.0],[-53.5,-33.5],[-60.0,-18.0],[-73.0,-7.5]]),
+                makePoly("032", "Argentina", [[-66.0,-22.0],[-54.5,-26.0],[-57.5,-38.0],[-67.0,-55.0],[-72.5,-50.0],[-70.0,-33.0]]),
+                makePoly("604", "Peru", [[-81.2,-4.5],[-70.0,-4.5],[-69.0,-17.5],[-76.0,-14.0]]),
+                makePoly("152", "Chile", [[-70.5,-18.5],[-68.0,-23.0],[-71.5,-42.0],[-74.0,-54.0],[-75.5,-46.0],[-71.5,-30.0]]),
+                makePoly("170", "Colombia", [[-78.0,8.5],[-71.5,12.0],[-67.5,2.0],[-70.0,-4.0],[-78.8,1.5]]),
+                makePoly("818", "Egypt", [[25.0,31.5],[34.5,31.2],[36.8,22.0],[25.0,22.0]]),
+                makePoly("710", "South Africa", [[17.0,-28.5],[31.5,-22.5],[32.8,-27.0],[28.0,-33.0],[18.5,-34.2]]),
+                makePoly("404", "Kenya", [[34.0,4.5],[41.5,4.0],[41.0,-1.8],[39.2,-4.6],[34.0,-1.0]]),
+                makePoly("566", "Nigeria", [[2.8,13.5],[14.0,13.2],[11.5,6.5],[8.5,4.5],[3.0,6.4]]),
+                makePoly("504", "Morocco", [[-13.0,27.8],[-5.5,35.8],[-1.8,35.0],[-5.0,30.0],[-13.0,26.0]]),
+                makePoly("682", "Saudi Arabia", [[35.0,29.0],[48.5,29.0],[55.5,22.0],[52.0,16.5],[43.0,16.5],[39.0,21.5]]),
+                makePoly("364", "Iran", [[44.5,39.5],[54.0,37.5],[61.0,35.0],[61.5,25.2],[52.0,27.5],[48.0,30.0]])
+            ];
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 5000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchCountriesGeoJSON() {
+            const sources = [
+                {
+                    type: 'topojson',
+                    url: 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'
+                },
+                {
+                    type: 'topojson',
+                    url: 'https://unpkg.com/world-atlas@2/countries-110m.json'
+                },
+                {
+                    type: 'geojson',
+                    url: 'https://raw.githubusercontent.com/vasturiano/globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson'
+                }
+            ];
+
+            for (const src of sources) {
+                try {
+                    const data = await fetchWithTimeout(src.url, 5000);
+                    if (src.type === 'topojson' && typeof topojson !== 'undefined' && data && data.objects && data.objects.countries) {
+                        const features = topojson.feature(data, data.objects.countries).features;
+                        if (features && features.length > 0) {
+                            return { features, isFallback: false };
+                        }
+                    } else if (src.type === 'geojson' && data && Array.isArray(data.features) && data.features.length > 0) {
+                        // Normalize ne_110m GeoJSON ids so selection & highlighting work identically
+                        const normalized = data.features.map((f, idx) => {
+                            const p = f.properties || {};
+                            const iso2 = (p.ISO_A2 || '').toLowerCase();
+                            const id = (p.ISO_N3 && p.ISO_N3 !== '-99')
+                                ? String(p.ISO_N3).padStart(3, '0')
+                                : (ISO_A2_TO_NUM[iso2] || String(9000 + idx));
+                            return { ...f, id, properties: { ...p, name: p.ADMIN || p.NAME || p.name || 'Territory' } };
+                        });
+                        return { features: normalized, isFallback: false };
+                    }
+                } catch (err) {
+                    console.warn(`Map source failed (${src.url}):`, err.message || err);
+                }
+            }
+
+            // Ultimate offline fallback so the globe ALWAYS renders
+            return { features: getEmbeddedFallbackCountries(), isFallback: true };
+        }
+
+        // Add cheerful pastel multicolored stars to Three.js scene
+        function addStarfield(globeInstance) {
+            try {
+                const scene = globeInstance.scene();
+                // Access THREE from global window (exposed by globe.gl or Three)
+                const THREE_LIB = window.THREE;
+                if (!THREE_LIB || !scene) return;
+
+                const starCount = 1300;
+                const positions = new Float32Array(starCount * 3);
+                const colors = new Float32Array(starCount * 3);
+                const starPalette = [
+                    [1.0, 0.96, 0.72], // pastel yellow
+                    [1.0, 0.80, 0.90], // pastel pink
+                    [0.72, 0.95, 1.0], // pastel sky
+                    [0.78, 1.0, 0.86], // pastel mint
+                    [1.0, 1.0, 1.0]    // crisp white
+                ];
+
+                for (let i = 0; i < starCount; i++) {
+                    const r = 420 + Math.random() * 520;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                    positions[i * 3 + 2] = r * Math.cos(phi);
+
+                    const c = starPalette[i % starPalette.length];
+                    colors[i * 3] = c[0];
+                    colors[i * 3 + 1] = c[1];
+                    colors[i * 3 + 2] = c[2];
+                }
+
+                const geo = new THREE_LIB.BufferGeometry();
+                geo.setAttribute('position', new THREE_LIB.BufferAttribute(positions, 3));
+                geo.setAttribute('color', new THREE_LIB.BufferAttribute(colors, 3));
+
+                const mat = new THREE_LIB.PointsMaterial({
+                    size: 2.3,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.92
+                });
+                const stars = new THREE_LIB.Points(geo, mat);
+                scene.add(stars);
+            } catch (e) {
+                console.warn('Starfield skipped:', e);
+            }
+        }
+
+        function updateGlobeOceanMaterial(mode) {
+            if (!state.globe) return;
+            const mat = state.globe.globeMaterial();
+            if (!mat) return;
+            if (mode === 'oceans') {
+                mat.color.set('#0288d1');
+                mat.emissive.set('#01579b');
+                mat.shininess = 42;
+                state.globe.atmosphereColor('#7dd3fc').atmosphereAltitude(0.24);
+            } else if (mode === 'extremes') {
+                mat.color.set('#0288d1');
+                mat.emissive.set('#035388');
+                mat.shininess = 30;
+                state.globe.atmosphereColor('#7dd3fc').atmosphereAltitude(0.2);
+            } else {
+                mat.color.set('#29b6f6');
+                mat.emissive.set('#0277bd');
+                mat.shininess = 36;
+                state.globe.atmosphereColor('#7dd3fc').atmosphereAltitude(0.23);
+            }
+        }
+
+        function initGlobe(countriesFeatures) {
+            const container = document.getElementById('globe-container');
+            state.countriesFeatures = countriesFeatures;
+
+            const globe = Globe()(container)
+                .width(window.innerWidth)
+                .height(window.innerHeight)
+                .backgroundColor('rgba(0,0,0,0)')
+                .showAtmosphere(true)
+                .atmosphereColor('#7dd3fc')
+                .atmosphereAltitude(0.23)
+                .polygonsData(countriesFeatures)
+                .polygonsTransitionDuration(240)
+                .polygonSideColor(() => '#f8f0dc')
+                .polygonStrokeColor(() => '#FFFDF7')
+                .onPolygonHover(handlePolygonHover)
+                .onPolygonClick(handlePolygonClick);
+
+            state.globe = globe;
+            updateGlobeOceanMaterial('countries');
+            addStarfield(globe);
+
+            // Configure smooth inertia controls
+            const controls = globe.controls();
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.rotateSpeed = 0.65;
+            controls.zoomSpeed = 0.85;
+            controls.minDistance = 145;
+            controls.maxDistance = 520;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.45;
+
+            // Pause auto-rotate briefly when user grabs globe
+            container.addEventListener('pointerdown', () => {
+                if (state.autoRotate) controls.autoRotate = false;
+            });
+
+            // Initial view focused warmly on Vietnam / Asia-Pacific
+            globe.pointOfView({ lat: 18, lng: 105, altitude: 2.35 }, 0);
+
+            applyMode('countries');
+
+            // Responsive resize listener
+            window.addEventListener('resize', () => {
+                globe.width(window.innerWidth).height(window.innerHeight);
+            });
+        }
+
+        // ----------------------------------------------------------------------------
+        // 9. MODE SWITCHING & LAYER RENDERING
+        // ----------------------------------------------------------------------------
+        function applyMode(newMode) {
+            state.mode = newMode;
+            state.hoveredPolygon = null;
+            if (state.bounceAnimId) {
+                cancelAnimationFrame(state.bounceAnimId);
+                state.bounceAnimId = null;
+            }
+            if (newMode !== 'countries') {
+                state.plantedFlag = null;
+            }
+            closeInfoCard();
+
+            // Update Mode Switcher Buttons
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === newMode);
+            });
+
+            // Update subtitle & contextual bars
+            const subtitle = document.getElementById('mode-subtitle');
+            const filterBar = document.getElementById('extremes-filter-bar');
+            const oceansBar = document.getElementById('oceans-quick-bar');
+
+            filterBar.classList.toggle('hidden', newMode !== 'extremes');
+            oceansBar.classList.toggle('hidden', newMode !== 'oceans');
+
+            updateGlobeOceanMaterial(newMode);
+
+            if (newMode === 'countries') {
+                subtitle.textContent = 'Chạm vào quốc gia để khám phá & nghe lời chào';
+                if (OceanAudio.isPlaying && !OceanAudio.userEnabled) OceanAudio.stop();
+                renderCountriesLayer();
+            } else if (newMode === 'extremes') {
+                subtitle.textContent = 'Khám phá sông dài, núi cao, hồ rộng & rãnh sâu';
+                if (OceanAudio.isPlaying && !OceanAudio.userEnabled) OceanAudio.stop();
+                renderExtremesLayer();
+            } else if (newMode === 'oceans') {
+                subtitle.textContent = 'Chạm vào 5 đại dương lớn trên hành tinh';
+                renderOceansLayer();
+                // Start soothing wave audio automatically on ocean mode click (user gesture already happened)
+                if (!OceanAudio.isPlaying) {
+                    OceanAudio.start();
+                }
+            }
+
+            renderSearchResults(document.getElementById('search-input').value);
+        }
+
+        function renderCountriesLayer() {
+            const g = state.globe;
+            g.pathsData([])
+             .ringsData([])
+             .polygonCapColor(d => {
+                 const id = String(d.id || '');
+                 if (id && id === state.selectedCountryId) return '#FFE066';
+                 if (d === state.hoveredPolygon) return '#FFF3B0';
+                 return getCountryPastel(d);
+             })
+             .polygonSideColor(d => {
+                 const id = String(d.id || '');
+                 if (id && id === state.selectedCountryId) return '#f59e0b';
+                 if (d === state.hoveredPolygon) return '#fcd34d';
+                 return 'rgba(241, 228, 200, 0.92)';
+             })
+             .polygonStrokeColor(d => {
+                 const id = String(d.id || '');
+                 if (d === state.hoveredPolygon || (id && id === state.selectedCountryId)) {
+                     return '#ffffff';
+                 }
+                 return '#FFFDF7';
+             })
+             .polygonAltitude(d => {
+                 const id = String(d.id || '');
+                 if (id && id === state.selectedCountryId) return state.bounceAltitude;
+                 if (d === state.hoveredPolygon) return 0.038;
+                 return 0.015;
+             })
+             .polygonLabel(d => {
+                 const info = getCountryData(d);
+                 return `
+                     <div style="background:#FFFDF7;border:3px solid #ffffff;padding:6px 14px;border-radius:18px;color:#0c4a6e;font-family:'Baloo 2',cursive,sans-serif;font-size:13px;font-weight:800;box-shadow:0 5px 0 #7dd3fc, 0 8px 16px rgba(15,23,42,0.28);">
+                         ${info.name}
+                         <div style="font-family:'Nunito',sans-serif;font-size:11px;color:#0284c7;font-weight:700;">Chạm để khám phá &amp; nghe chào!</div>
+                     </div>
+                 `;
+             })
+             .htmlElementsData(state.plantedFlag ? [state.plantedFlag] : [])
+             .htmlLat('lat')
+             .htmlLng('lng')
+             .htmlAltitude(() => Math.max(0.06, state.bounceAltitude))
+             .htmlElement(d => {
+                 const wrap = document.createElement('div');
+                 wrap.className = 'planted-flag-wrap';
+                 const flagVisual = d.iso2
+                     ? `<img src="https://flagcdn.com/w80/${d.iso2}.png" alt="Cờ ${d.name}" onerror="this.outerHTML='<span>🏳️</span>'">`
+                     : `<span>🏳️</span>`;
+                 wrap.innerHTML = `
+                     <div class="flag-pole-group">
+                         <div class="flag-finial"></div>
+                         <div class="flag-banner">${flagVisual}</div>
+                         <div class="flag-pole"></div>
+                         <div class="flag-base"></div>
+                     </div>
+                 `;
+                 return wrap;
+             });
+        }
+
+        // Spring bounce animation for clicked territory (0.015 -> 0.11 -> 0.05 -> 0.075 -> 0.06)
+        function triggerTerritoryBounce() {
+            if (!state.globe) return;
+            if (state.bounceAnimId) cancelAnimationFrame(state.bounceAnimId);
+
+            const keyframes = [
+                { t: 0.00, v: 0.015 },
+                { t: 0.28, v: 0.110 },
+                { t: 0.56, v: 0.050 },
+                { t: 0.80, v: 0.075 },
+                { t: 1.00, v: 0.060 }
+            ];
+            const duration = 560;
+            const startTime = performance.now();
+
+            state.globe.polygonsTransitionDuration(0);
+
+            function step(now) {
+                if (state.mode !== 'countries' || !state.selectedCountryId) {
+                    state.globe.polygonsTransitionDuration(240);
+                    state.bounceAnimId = null;
+                    return;
+                }
+                const progress = Math.min(1, (now - startTime) / duration);
+                let alt = 0.06;
+                for (let i = 0; i < keyframes.length - 1; i++) {
+                    const k0 = keyframes[i];
+                    const k1 = keyframes[i + 1];
+                    if (progress >= k0.t && progress <= k1.t) {
+                        const localT = (progress - k0.t) / (k1.t - k0.t);
+                        const eased = 0.5 - 0.5 * Math.cos(localT * Math.PI);
+                        alt = k0.v + (k1.v - k0.v) * eased;
+                        break;
+                    }
+                }
+                state.bounceAltitude = alt;
+                state.globe.polygonAltitude(state.globe.polygonAltitude());
+
+                if (progress < 1) {
+                    state.bounceAnimId = requestAnimationFrame(step);
+                } else {
+                    state.bounceAltitude = 0.06;
+                    state.globe.polygonAltitude(state.globe.polygonAltitude());
+                    state.globe.polygonsTransitionDuration(240);
+                    state.bounceAnimId = null;
+                }
+            }
+
+            state.bounceAnimId = requestAnimationFrame(step);
+        }
+
+        function renderExtremesLayer() {
+            const g = state.globe;
+            const visibleExtremes = EXTREMES_DATA.filter(item => state.activeFilters[item.type]);
+            const visibleRivers = visibleExtremes.filter(item => item.type === 'river' && item.path);
+            const ringTargets = visibleExtremes.filter(item => item.type === 'lake' || item.type === 'trench');
+
+            // Cheerful bright 2.5D terrain tones
+            g.polygonCapColor(d => {
+                const c = computeCentroid(d);
+                const absLat = Math.abs(c[0]);
+                if (absLat > 65) return '#e2e8f0'; // Polar ice/tundra
+                if (absLat < 22) return '#4ade80'; // Bright tropical green
+                if (absLat < 35) return '#a3e635'; // Subtropical lime-green
+                return '#6ee7b7'; // Temperate mint-green
+            })
+            .polygonSideColor(() => 'rgba(209, 250, 229, 0.85)')
+            .polygonStrokeColor(() => 'rgba(255, 255, 255, 0.35)')
+            .polygonAltitude(() => 0.012)
+            .polygonLabel(() => '');
+
+            // Glowing animated river paths
+            g.pathsData(visibleRivers)
+             .pathPoints('path')
+             .pathPointLat(p => p[0])
+             .pathPointLng(p => p[1])
+             .pathPointAlt(0.02)
+             .pathColor(() => '#fef08a')
+             .pathStroke(3.0)
+             .pathDashLength(0.45)
+             .pathDashGap(0.12)
+             .pathDashAnimateTime(2400);
+
+            // Pulsing rings for lakes & trenches
+            g.ringsData(ringTargets)
+             .ringLat('lat')
+             .ringLng('lng')
+             .ringColor(d => d.type === 'trench' ? 'rgba(192, 132, 252, 0.95)' : 'rgba(125, 211, 252, 0.95)')
+             .ringMaxRadius(d => d.type === 'trench' ? 4.4 : 3.4)
+             .ringPropagationSpeed(1.6)
+             .ringRepeatPeriod(1400);
+
+            // Interactive HTML 2.5D Pins for all visible extremes
+            g.htmlElementsData(visibleExtremes)
+             .htmlLat('lat')
+             .htmlLng('lng')
+             .htmlAltitude(d => d.type === 'mountain' ? 0.05 : 0.025)
+             .htmlElement(d => {
+                 const el = document.createElement('div');
+                 el.className = 'extreme-marker';
+                 const isSelected = d.id === state.selectedExtremeId;
+                 const bgMap = {
+                     river: '#06b6d4',
+                     mountain: '#f59e0b',
+                     lake: '#0ea5e9',
+                     trench: '#9333ea'
+                 };
+                 el.innerHTML = `
+                     <div class="extreme-pin" style="background:${bgMap[d.type]};${isSelected ? 'transform:scale(1.14);box-shadow:0 0 18px #fff, 0 5px 0 rgba(15,23,42,0.35);' : ''}">
+                         <span>${d.icon}</span>
+                         <span>${d.name}</span>
+                     </div>
+                     <div class="extreme-stem"></div>
+                 `;
+                 el.addEventListener('click', (e) => {
+                     e.stopPropagation();
+                     selectExtreme(d);
+                 });
+                 return el;
+             });
+        }
+
+        function renderOceansLayer() {
+            const g = state.globe;
+            g.pathsData([]);
+
+            // Clean warm cream-white 2.5D continents so bright oceans pop
+            g.polygonCapColor(() => '#FFFDF7')
+             .polygonSideColor(() => '#e2e8f0')
+             .polygonStrokeColor(() => '#cbd5e1')
+             .polygonAltitude(() => 0.014)
+             .polygonLabel(() => '');
+
+            // Expanding wave rings on each ocean
+            g.ringsData(OCEANS_DATA)
+             .ringLat('lat')
+             .ringLng('lng')
+             .ringColor(d => d.id === state.selectedOceanId ? 'rgba(254, 240, 138, 0.95)' : 'rgba(255, 255, 255, 0.65)')
+             .ringMaxRadius(d => d.id === state.selectedOceanId ? 18 : 10)
+             .ringPropagationSpeed(d => d.id === state.selectedOceanId ? 3.2 : 1.8)
+             .ringRepeatPeriod(d => d.id === state.selectedOceanId ? 1000 : 1800);
+
+            // Interactive Ocean Labels on the water
+            g.htmlElementsData(OCEANS_DATA)
+             .htmlLat('lat')
+             .htmlLng('lng')
+             .htmlAltitude(0.03)
+             .htmlElement(d => {
+                 const el = document.createElement('div');
+                 el.className = 'ocean-label' + (d.id === state.selectedOceanId ? ' selected' : '');
+                 el.innerHTML = `🌊 ${d.name}`;
+                 el.addEventListener('click', (e) => {
+                     e.stopPropagation();
+                     selectOcean(d);
+                 });
+                 return el;
+             });
+
+            renderOceansQuickBar();
+        }
+
+        function renderOceansQuickBar() {
+            const bar = document.getElementById('oceans-quick-bar');
+            bar.innerHTML = OCEANS_DATA.map(o => {
+                const active = o.id === state.selectedOceanId;
+                return `
+                    <button data-ocean-id="${o.id}" class="filter-pill-25d px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 ${active ? 'bg-amber-400 text-amber-950 shadow-[0_4px_0_#b45309]' : 'bg-[#FFFDF7] text-sky-800 shadow-[0_4px_0_#7dd3fc]'}">
+                        <span>🌊</span> ${o.name}
+                    </button>
+                `;
+            }).join('');
+
+            bar.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const ocean = OCEANS_DATA.find(o => o.id === btn.dataset.oceanId);
+                    if (ocean) selectOcean(ocean);
+                });
+            });
+        }
+
+        // ----------------------------------------------------------------------------
+        // 10. INTERACTION HANDLERS & INFO CARD RENDERING
+        // ----------------------------------------------------------------------------
+        function handlePolygonHover(polygon) {
+            if (state.mode !== 'countries') return;
+            state.hoveredPolygon = polygon || null;
+            document.body.style.cursor = polygon ? 'pointer' : 'default';
+            // Refresh polygon styling smoothly
+            state.globe
+                .polygonCapColor(state.globe.polygonCapColor())
+                .polygonSideColor(state.globe.polygonSideColor())
+                .polygonStrokeColor(state.globe.polygonStrokeColor())
+                .polygonAltitude(state.globe.polygonAltitude());
+        }
+
+        function handlePolygonClick(polygon) {
+            if (!polygon || state.mode !== 'countries') return;
+            selectCountryFeature(polygon);
+        }
+
+        function selectCountryFeature(feature) {
+            const info = getCountryData(feature);
+            const [lat, lng] = computeCentroid(feature);
+            state.selectedCountryId = String(feature.id || '');
+            state.bounceAltitude = 0.015;
+            state.plantedFlag = { lat, lng, iso2: info.iso2, name: info.name, key: Date.now() };
+
+            // Cute pop/boing sound on territory click
+            playPopBoingSound();
+
+            // Pause auto-rotate so user can inspect comfortably
+            setAutoRotate(false);
+
+            // Smooth camera focus
+            state.globe.pointOfView({ lat, lng, altitude: 1.65 }, 950);
+
+            // Refresh highlight & plant 2.5D flag, then run gentle spring bounce
+            renderCountriesLayer();
+            triggerTerritoryBounce();
+
+            // Themed Info Card Header
+            document.getElementById('info-header-bar').className =
+                'flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 bg-gradient-to-r from-sky-400 via-cyan-400 to-indigo-400 text-white border-b-4 border-white/60 shrink-0';
+
+            const flagHtml = info.iso2
+                ? `<img src="https://flagcdn.com/w160/${info.iso2}.png" alt="Cờ ${info.name}" class="w-13 h-9 object-cover rounded-xl shadow-[0_3px_0_rgba(15,23,42,0.2)] border-2 border-white shrink-0" onerror="this.outerHTML='<div class=\\'w-12 h-8 rounded-xl bg-white/25 border-2 border-white flex items-center justify-center text-lg\\'>🏳️</div>'">`
+                : `<div class="w-12 h-9 rounded-xl bg-white/25 border-2 border-white flex items-center justify-center text-xl shrink-0">🌍</div>`;
+
+            document.getElementById('info-header-content').innerHTML = `
+                ${flagHtml}
+                <div class="min-w-0">
+                    <h2 class="text-xl font-extrabold text-white leading-tight truncate drop-shadow-sm">${info.name}</h2>
+                    <p class="text-xs font-bold text-sky-50 truncate">Thủ đô: <span class="text-yellow-100">${info.capital}</span></p>
+                </div>
+            `;
+
+            const skinSwatches = info.skin.tones.map(hex =>
+                `<span class="w-5 h-5 rounded-full border-2 border-white shadow inline-block" style="background:${hex};"></span>`
+            ).join('');
+
+            document.getElementById('info-body-content').innerHTML = `
+                <!-- Native Female Voice Greeting Banner -->
+                <div class="rounded-3xl bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-200 p-3.5 flex items-center justify-between gap-3 shadow-[0_4px_0_#fbcfe8]">
+                    <div class="min-w-0">
+                        <div class="text-[11px] uppercase tracking-wider text-pink-600 font-extrabold mb-0.5">🎵 Lời chào bản địa (${info.greeting.langName})</div>
+                        <div class="text-lg font-extrabold text-slate-800 leading-snug font-display">“${info.greeting.text}”</div>
+                        <div class="text-xs font-semibold text-slate-600 italic">Phiên âm: ${info.greeting.phonetic}</div>
+                    </div>
+                    <button id="btn-replay-greeting" class="toy-btn toy-btn-pink shrink-0 flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold" title="Nghe lại giọng chào">
+                        <div class="sound-bars flex items-center h-4">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <span>Nghe</span>
+                    </button>
+                </div>
+
+                <!-- Area & Population -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="rounded-3xl bg-sky-50 border-2 border-sky-200 p-3 shadow-[0_4px_0_#bae6fd]">
+                        <div class="text-xs font-bold text-sky-600 mb-0.5">📐 Diện tích</div>
+                        <div class="text-sm font-extrabold text-slate-800">${info.area}</div>
+                    </div>
+                    <div class="rounded-3xl bg-indigo-50 border-2 border-indigo-200 p-3 shadow-[0_4px_0_#c7d2fe]">
+                        <div class="text-xs font-bold text-indigo-600 mb-0.5">👥 Dân số</div>
+                        <div class="text-sm font-extrabold text-slate-800">${info.population}</div>
+                    </div>
+                </div>
+
+                <!-- Skin Tone / Anthropological Diversity -->
+                <div class="rounded-3xl bg-orange-50 border-2 border-orange-200 p-3.5 shadow-[0_4px_0_#fed7aa]">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-extrabold text-orange-600">🎨 Đặc điểm màu da phổ biến</span>
+                        <div class="flex items-center gap-1">${skinSwatches}</div>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-700 leading-relaxed">${info.skin.label}</p>
+                </div>
+
+                <!-- Main Religion -->
+                <div class="rounded-3xl bg-purple-50 border-2 border-purple-200 p-3.5 shadow-[0_4px_0_#e9d5ff]">
+                    <div class="text-xs font-extrabold text-purple-600 mb-1">${info.religion.icon} Tôn giáo chính</div>
+                    <p class="text-xs font-semibold text-slate-700 leading-relaxed">${info.religion.name}</p>
+                </div>
+
+                <!-- Signature Animal -->
+                <div class="rounded-3xl bg-amber-50 border-2 border-amber-200 p-3.5 shadow-[0_4px_0_#fde68a]">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-10 h-10 rounded-2xl bg-white border-2 border-amber-200 flex items-center justify-center text-2xl shrink-0">${info.animal.icon}</span>
+                        <div>
+                            <div class="text-[11px] text-amber-600 font-extrabold">Động vật đặc trưng</div>
+                            <div class="text-sm font-extrabold text-slate-800">${info.animal.name}</div>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-600 leading-relaxed">${info.animal.desc}</p>
+                </div>
+
+                <!-- Signature Dish -->
+                <div class="rounded-3xl bg-emerald-50 border-2 border-emerald-200 p-3.5 shadow-[0_4px_0_#a7f3d0]">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-10 h-10 rounded-2xl bg-white border-2 border-emerald-200 flex items-center justify-center text-2xl shrink-0">${info.food.icon}</span>
+                        <div>
+                            <div class="text-[11px] text-emerald-600 font-extrabold">Món ăn đặc sản nhất</div>
+                            <div class="text-sm font-extrabold text-slate-800">${info.food.name}</div>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-600 leading-relaxed">${info.food.desc}</p>
+                </div>
+            `;
+
+            openInfoCard();
+
+            const replayBtn = document.getElementById('btn-replay-greeting');
+            replayBtn.addEventListener('click', () => playCountryGreeting(info, replayBtn));
+
+            // Play native female greeting immediately within user click gesture
+            playCountryGreeting(info, replayBtn);
+        }
+
+        function selectExtreme(item) {
+            state.selectedExtremeId = item.id;
+            setAutoRotate(false);
+            state.globe.pointOfView({ lat: item.lat, lng: item.lng, altitude: 1.55 }, 950);
+            renderExtremesLayer();
+
+            const typeThemes = {
+                river: { label: "Sông dài nhất", header: "from-cyan-400 to-sky-500", card: "bg-cyan-50 border-cyan-200 shadow-[0_4px_0_#a5f3fc]", accent: "text-cyan-700" },
+                mountain: { label: "Ngọn núi cao nhất", header: "from-amber-400 to-orange-500", card: "bg-amber-50 border-amber-200 shadow-[0_4px_0_#fde68a]", accent: "text-amber-700" },
+                lake: { label: "Hồ rộng nhất", header: "from-sky-400 to-blue-500", card: "bg-sky-50 border-sky-200 shadow-[0_4px_0_#bae6fd]", accent: "text-sky-700" },
+                trench: { label: "Khe rãnh sâu nhất", header: "from-purple-500 to-indigo-500", card: "bg-purple-50 border-purple-200 shadow-[0_4px_0_#e9d5ff]", accent: "text-purple-700" }
+            };
+            const theme = typeThemes[item.type];
+
+            document.getElementById('info-header-bar').className =
+                `flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 bg-gradient-to-r ${theme.header} text-white border-b-4 border-white/60 shrink-0`;
+
+            document.getElementById('info-header-content').innerHTML = `
+                <div class="w-11 h-11 rounded-2xl bg-white/25 border-2 border-white flex items-center justify-center text-2xl shrink-0">
+                    ${item.icon}
+                </div>
+                <div class="min-w-0">
+                    <span class="inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/25 border border-white/50 mb-1">${theme.label}</span>
+                    <h2 class="text-lg font-extrabold text-white leading-tight drop-shadow-sm">${item.name}</h2>
+                </div>
+            `;
+
+            document.getElementById('info-body-content').innerHTML = `
+                <div class="rounded-3xl border-2 p-4 text-center ${theme.card}">
+                    <div class="text-xs font-extrabold uppercase tracking-wider mb-1 ${theme.accent}">${item.metricLabel}</div>
+                    <div class="text-2xl font-extrabold text-slate-800 tracking-tight font-display">${item.metric}</div>
+                </div>
+
+                <div class="rounded-3xl bg-sky-50 border-2 border-sky-200 p-3.5 shadow-[0_4px_0_#bae6fd]">
+                    <div class="text-xs font-extrabold text-sky-600 mb-1">📍 Vị trí địa lý</div>
+                    <p class="text-xs font-semibold text-slate-700 leading-relaxed">${item.location}</p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="text-xs font-extrabold text-amber-600">✨ Sự thật thú vị</div>
+                    ${item.facts.map((fact, idx) => `
+                        <div class="rounded-3xl bg-amber-50/90 border-2 border-amber-200 p-3.5 flex gap-2.5 shadow-[0_4px_0_#fde68a]">
+                            <span class="w-6 h-6 rounded-full bg-amber-400 text-amber-950 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 border-2 border-white">${idx + 1}</span>
+                            <p class="text-xs font-semibold text-slate-700 leading-relaxed">${fact}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            openInfoCard();
+        }
+
+        function selectOcean(ocean) {
+            state.selectedOceanId = ocean.id;
+            setAutoRotate(false);
+            state.globe.pointOfView({ lat: ocean.lat, lng: ocean.lng, altitude: 2.1 }, 1000);
+            renderOceansLayer();
+
+            document.getElementById('info-header-bar').className =
+                'flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 bg-gradient-to-r from-sky-500 to-cyan-400 text-white border-b-4 border-white/60 shrink-0';
+
+            document.getElementById('info-header-content').innerHTML = `
+                <div class="w-11 h-11 rounded-2xl bg-white/25 border-2 border-white flex items-center justify-center text-2xl shrink-0">
+                    🌊
+                </div>
+                <div class="min-w-0">
+                    <h2 class="text-xl font-extrabold text-white leading-tight drop-shadow-sm">${ocean.name}</h2>
+                    <p class="text-xs font-bold text-sky-50">${ocean.enName}</p>
+                </div>
+            `;
+
+            document.getElementById('info-body-content').innerHTML = `
+                <!-- Area & Share -->
+                <div class="rounded-3xl bg-sky-50 border-2 border-sky-200 p-3.5 shadow-[0_4px_0_#bae6fd]">
+                    <div class="flex justify-between items-baseline mb-1.5">
+                        <span class="text-xs font-extrabold text-sky-700">📐 Diện tích</span>
+                        <span class="text-sm font-extrabold text-slate-800">${ocean.area}</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-white border border-sky-200 overflow-hidden mb-1">
+                        <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-400" style="width:${ocean.share}%;"></div>
+                    </div>
+                    <div class="text-[11px] font-bold text-sky-600 text-right">Chiếm khoảng ~${ocean.share}% diện tích đại dương toàn cầu</div>
+                </div>
+
+                <!-- Depth -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="rounded-3xl bg-indigo-50 border-2 border-indigo-200 p-3 shadow-[0_4px_0_#c7d2fe]">
+                        <div class="text-[11px] font-extrabold text-indigo-600 mb-0.5">⚓ Độ sâu trung bình</div>
+                        <div class="text-sm font-extrabold text-slate-800">${ocean.avgDepth}</div>
+                    </div>
+                    <div class="rounded-3xl bg-purple-50 border-2 border-purple-200 p-3 shadow-[0_4px_0_#e9d5ff]">
+                        <div class="text-[11px] font-extrabold text-purple-600 mb-0.5">🕳️ Điểm sâu nhất</div>
+                        <div class="text-xs font-extrabold text-slate-800 leading-snug">${ocean.deepest}</div>
+                    </div>
+                </div>
+
+                <!-- Temperature & Currents -->
+                <div class="rounded-3xl bg-cyan-50 border-2 border-cyan-200 p-3.5 space-y-2 shadow-[0_4px_0_#a5f3fc]">
+                    <div>
+                        <div class="text-xs font-extrabold text-cyan-700 mb-0.5">🌡️ Nhiệt độ nước đặc trưng</div>
+                        <p class="text-xs font-semibold text-slate-700 leading-relaxed">${ocean.temp}</p>
+                    </div>
+                    <div class="pt-2 border-t-2 border-cyan-100">
+                        <div class="text-xs font-extrabold text-cyan-700 mb-0.5">🌀 Các dòng hải lưu chính</div>
+                        <p class="text-xs font-semibold text-slate-700 leading-relaxed">${ocean.currents}</p>
+                    </div>
+                </div>
+
+                <!-- Ecosystem -->
+                <div class="rounded-3xl bg-emerald-50 border-2 border-emerald-200 p-3.5 shadow-[0_4px_0_#a7f3d0]">
+                    <div class="text-xs font-extrabold text-emerald-700 mb-1">🐋 Hệ sinh thái &amp; Sinh vật tiêu biểu</div>
+                    <p class="text-xs font-semibold text-slate-700 leading-relaxed">${ocean.ecosystem}</p>
+                </div>
+            `;
+
+            openInfoCard();
+        }
+
+        function openInfoCard() {
+            document.getElementById('info-card').classList.remove('hidden-card');
+        }
+
+        function closeInfoCard() {
+            document.getElementById('info-card').classList.add('hidden-card');
+            stopCountryGreeting();
+            if (state.bounceAnimId) {
+                cancelAnimationFrame(state.bounceAnimId);
+                state.bounceAnimId = null;
+            }
+            state.selectedCountryId = null;
+            state.selectedExtremeId = null;
+            state.selectedOceanId = null;
+            state.plantedFlag = null;
+            if (state.globe) {
+                state.globe.polygonsTransitionDuration(240);
+                if (state.mode === 'countries') renderCountriesLayer();
+                else if (state.mode === 'extremes') renderExtremesLayer();
+                else if (state.mode === 'oceans') renderOceansLayer();
+            }
+        }
+
+        function setAutoRotate(enabled) {
+            state.autoRotate = enabled;
+            if (state.globe) {
+                state.globe.controls().autoRotate = enabled;
+            }
+            const btn = document.getElementById('btn-auto-rotate');
+            const label = document.getElementById('rotate-label');
+            if (enabled) {
+                btn.classList.add('toy-btn-sky');
+                label.textContent = 'Tự xoay';
+            } else {
+                btn.classList.remove('toy-btn-sky');
+                label.textContent = 'Đã dừng';
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 11. QUICK SEARCH & LIST DRAWER
+        // ----------------------------------------------------------------------------
+        function normalizeText(str) {
+            return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function renderSearchResults(query = '') {
+            const container = document.getElementById('search-results');
+            const clearBtn = document.getElementById('btn-clear-search');
+            clearBtn.classList.toggle('hidden', !query);
+
+            const q = normalizeText(query.trim());
+            let items = [];
+
+            if (state.mode === 'countries') {
+                // Prioritize curated countries first, then all others
+                const curated = [];
+                const others = [];
+                state.countriesFeatures.forEach(f => {
+                    const rawId = String(f.id || '').padStart(3, '0');
+                    const info = getCountryData(f);
+                    const entry = {
+                        label: info.name,
+                        sub: info.capital,
+                        icon: info.animal.icon,
+                        onClick: () => {
+                            selectCountryFeature(f);
+                            toggleSearchDrawer(false);
+                        }
+                    };
+                    if (COUNTRIES_DB[rawId]) curated.push(entry);
+                    else others.push(entry);
+                });
+                curated.sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+                others.sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+                items = [...curated, ...others];
+            } else if (state.mode === 'extremes') {
+                items = EXTREMES_DATA.map(e => ({
+                    label: e.name,
+                    sub: `${e.metricLabel}: ${e.metric}`,
+                    icon: e.icon,
+                    onClick: () => {
+                        if (!state.activeFilters[e.type]) {
+                            state.activeFilters[e.type] = true;
+                            updateFilterPillsUI();
+                        }
+                        selectExtreme(e);
+                        toggleSearchDrawer(false);
+                    }
+                }));
+            } else {
+                items = OCEANS_DATA.map(o => ({
+                    label: o.name,
+                    sub: o.area,
+                    icon: '🌊',
+                    onClick: () => {
+                        selectOcean(o);
+                        toggleSearchDrawer(false);
+                    }
+                }));
+            }
+
+            const filtered = q
+                ? items.filter(it => normalizeText(it.label).includes(q) || normalizeText(it.sub).includes(q))
+                : items.slice(0, 35);
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="text-xs font-bold text-slate-400 text-center py-4">Không tìm thấy kết quả phù hợp.</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.slice(0, 50).forEach(it => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-2xl hover:bg-sky-100 flex items-center gap-2.5 transition';
+                btn.innerHTML = `
+                    <span class="text-lg shrink-0">${it.icon}</span>
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-800 truncate">${it.label}</div>
+                        <div class="text-[11px] font-semibold text-slate-500 truncate">${it.sub}</div>
+                    </div>
+                `;
+                btn.addEventListener('click', it.onClick);
+                container.appendChild(btn);
+            });
+        }
+
+        function toggleSearchDrawer(forceState) {
+            const drawer = document.getElementById('search-drawer');
+            const isClosed = drawer.classList.contains('closed');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
+            drawer.classList.toggle('closed', !shouldOpen);
+            if (shouldOpen) {
+                renderSearchResults(document.getElementById('search-input').value);
+                setTimeout(() => document.getElementById('search-input').focus(), 80);
+            }
+        }
+
+        function updateFilterPillsUI() {
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                const key = pill.dataset.filter;
+                const active = state.activeFilters[key];
+                pill.classList.toggle('opacity-45', !active);
+                pill.classList.toggle('grayscale', !active);
+            });
+        }
+
+        // ----------------------------------------------------------------------------
+        // 12. EVENT BINDINGS & BOOTSTRAP
+        // ----------------------------------------------------------------------------
+        function bindEvents() {
+            // Mode Switcher
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyMode(btn.dataset.mode));
+            });
+
+            // Filter Pills (Mode 2)
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const key = pill.dataset.filter;
+                    state.activeFilters[key] = !state.activeFilters[key];
+                    updateFilterPillsUI();
+                    renderExtremesLayer();
+                });
+            });
+
+            // Close Info Card
+            document.getElementById('btn-close-card').addEventListener('click', closeInfoCard);
+
+            // Auto-Rotate toggle
+            document.getElementById('btn-auto-rotate').addEventListener('click', () => {
+                setAutoRotate(!state.autoRotate);
+            });
+
+            // Reset Camera View
+            document.getElementById('btn-reset-view').addEventListener('click', () => {
+                if (state.globe) {
+                    state.globe.pointOfView({ lat: 18, lng: 105, altitude: 2.35 }, 900);
+                    setAutoRotate(true);
+                    showToast("Đã đặt lại góc nhìn toàn cầu");
+                }
+            });
+
+            // Ocean Sound toggle
+            document.getElementById('btn-ocean-sound').addEventListener('click', () => {
+                OceanAudio.toggle();
+                showToast(OceanAudio.isPlaying ? "Đã bật âm thanh sóng biển dịu nhẹ" : "Đã tắt âm thanh sóng biển");
+            });
+
+            // Search drawer toggle & input
+            document.getElementById('btn-toggle-search').addEventListener('click', () => toggleSearchDrawer());
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                renderSearchResults(e.target.value);
+            });
+            document.getElementById('btn-clear-search').addEventListener('click', () => {
+                const inp = document.getElementById('search-input');
+                inp.value = '';
+                renderSearchResults('');
+                inp.focus();
+            });
+        }
+
+        window.onload = async function () {
+            bindEvents();
+            const statusEl = document.getElementById('loading-status');
+            const overlay = document.getElementById('loading-overlay');
+
+            try {
+                if (typeof Globe === 'undefined') {
+                    throw new Error('Không thể tải thư viện 3D Globe.gl. Vui lòng kiểm tra kết nối mạng.');
+                }
+                statusEl.textContent = 'Đang tải bản đồ biên giới các quốc gia...';
+                const { features: countries, isFallback } = await fetchCountriesGeoJSON();
+
+                statusEl.textContent = 'Đang dựng khối địa cầu 2.5D kỳ diệu...';
+                initGlobe(countries);
+
+                // Fade out loader smoothly
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.style.display = 'none', 520);
+
+                if (isFallback) {
+                    showToast('Đang chạy chế độ bản đồ dự phòng (offline)');
+                }
+            } catch (err) {
+                console.error(err);
+                statusEl.innerHTML = `<span class="text-amber-200">⚠️ ${err.message}</span>`;
+            }
+        };
+    </script>
+</body>
+</html>

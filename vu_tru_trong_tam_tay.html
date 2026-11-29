@@ -1,0 +1,3662 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vũ Trụ Trong Tầm Tay — Mô Phỏng Hệ Mặt Trời</title>
+  <!-- Google Fonts hỗ trợ tiếng Việt thân thiện cho trẻ em -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-space: #040714;
+      --glass-bg: rgba(12, 20, 44, 0.72);
+      --glass-border: rgba(148, 185, 255, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-space);
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    #spaceCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #spaceCanvas:active {
+      cursor: grabbing;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .nav-btn {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.93);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(129, 140, 248, 0.42));
+      border-color: rgba(125, 211, 252, 0.85);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .pill-btn {
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Thanh trượt tốc độ thân thiện cảm ứng */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      cursor: pointer;
+    }
+
+    /* Ẩn thanh cuộn phụ nhưng vẫn cuộn mượt */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSoft 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="relative w-full h-[100dvh] overflow-hidden">
+    <!-- Canvas vũ trụ chính -->
+    <canvas id="spaceCanvas"></canvas>
+
+    <!-- ==========================================
+         THANH ĐIỀU KHIỂN PHÍA TRÊN (TOP HUD)
+         ========================================== -->
+    <header class="pointer-events-none absolute top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Tiêu đề chế độ -->
+      <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5">
+        <span id="modeHeaderIcon" class="text-xl sm:text-2xl leading-none">🪐</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-sky-200 leading-tight">Vũ Trụ Trong Tầm Tay</h1>
+          <p id="modeHeaderSub" class="text-[11px] sm:text-xs text-slate-300 font-semibold leading-tight">Toàn cảnh Hệ Mặt Trời</p>
+        </div>
+      </div>
+
+      <!-- Các nút điều khiển chung -->
+      <div class="pointer-events-auto glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Play / Pause -->
+        <button id="btnPlayPause" title="Chạy / Tạm dừng" class="pill-btn px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold flex items-center gap-1 border border-white/15">
+          <span id="playPauseIcon">⏸️</span>
+          <span id="playPauseLabel" class="hidden sm:inline">Tạm dừng</span>
+        </button>
+
+        <!-- Thanh tốc độ -->
+        <div id="speedControlWrap" class="flex items-center gap-1.5 px-1.5">
+          <span class="text-xs text-sky-300 font-bold hidden md:inline">Tốc độ</span>
+          <input id="speedSlider" type="range" min="0.2" max="4" step="0.1" value="1" class="w-16 sm:w-24" />
+          <span id="speedValue" class="text-[11px] font-extrabold text-amber-300 w-7 text-right">1.0x</span>
+        </div>
+
+        <!-- Bật/tắt nhãn & quỹ đạo -->
+        <button id="btnLabels" title="Bật/Tắt tên & quỹ đạo" class="pill-btn active px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/15 flex items-center gap-1">
+          <span>🏷️</span>
+          <span class="hidden md:inline">Nhãn</span>
+        </button>
+
+        <!-- Bật/tắt âm thanh -->
+        <button id="btnSound" title="Bật/Tắt âm thanh" class="pill-btn active px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/15 flex items-center gap-1">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==========================================
+         BẢNG ĐIỀU KHIỂN PHỤ THEO TỪNG CHẾ ĐỘ
+         ========================================== -->
+
+    <!-- PHỤ CHẾ ĐỘ 1: 3 Góc nhìn Hệ Mặt Trời -->
+    <div id="subMode1" class="pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col items-center gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+        <button data-m1="easy" class="m1-view-btn pill-btn active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10">🔭 Dễ quan sát</button>
+        <button data-m1="true" class="m1-view-btn pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 hover:bg-white/15">📏 Khoảng cách thật</button>
+        <button data-m1="helix" class="m1-view-btn pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/10 bg-white/5 hover:bg-white/15">🌀 Xoắn ốc (Mặt Trời bay)</button>
+        <button id="btnYearPanel" class="pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-emerald-400/35 bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-100">📅 1 Năm Các Hành Tinh</button>
+      </div>
+
+      <!-- Đồng hồ Thời gian Trái Đất (hiện ở Dễ quan sát & Khoảng cách thật) -->
+      <div id="earthYearClockBar" class="pointer-events-auto glass-panel rounded-2xl px-3 py-1 flex items-center gap-2.5 text-xs sm:text-sm border-sky-400/30">
+        <span class="font-bold text-sky-300">🌍 Thời gian Trái Đất:</span>
+        <span id="earthYearClockText" class="font-black text-amber-300 tabular-nums">0 năm 0 ngày</span>
+        <button id="btnResetYearClock" title="Đặt lại đồng hồ năm" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/25 text-[11px] font-bold">🔄</button>
+      </div>
+
+      <!-- Gợi ý cho chế độ Xoắn ốc -->
+      <div id="helixBanner" class="hidden pointer-events-auto glass-panel rounded-2xl px-4 py-2 max-w-xl text-center border-sky-400/40">
+        <p class="text-xs sm:text-sm font-bold text-amber-200">
+          ✨ Mặt Trời không đứng yên! Nó đang bay vút qua Ngân Hà (~230 km/s) và kéo cả 8 hành tinh xoáy theo.
+        </p>
+        <p class="text-[11px] text-sky-200/90 mt-0.5">💡 Mẹo: Vuốt màn hình để xoay góc nhìn 3D (nhìn ngang hoặc nhìn từ phía trước/sau đuôi xoắn ốc)!</p>
+      </div>
+
+      <!-- Thanh chọn nhanh hành tinh cho chế độ Khoảng cách thật -->
+      <div id="trueScaleJumpBar" class="hidden pointer-events-auto glass-panel rounded-2xl px-2 py-1.5 max-w-full overflow-x-auto no-scrollbar flex items-center gap-1.5">
+        <span class="text-[11px] font-extrabold text-sky-300 px-1.5 whitespace-nowrap">Bay tới:</span>
+        <!-- Được tạo động bằng JS -->
+      </div>
+    </div>
+
+    <!-- BẢNG SO SÁNH 1 NĂM CỦA CÁC HÀNH TINH (CHẾ ĐỘ 1) -->
+    <div id="yearComparePanel" class="hidden absolute left-2 sm:left-3 top-[168px] sm:top-[164px] bottom-[92px] sm:bottom-[104px] z-20 w-[265px] sm:w-[315px] glass-panel rounded-3xl p-3 border-emerald-400/35 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-1.5">
+        <h3 class="text-xs sm:text-sm font-black text-emerald-300">📅 1 Năm Quay Quanh Mặt Trời</h3>
+        <button id="btnCloseYearPanel" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/25 text-xs font-bold flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-[11px] text-sky-200/95 leading-snug mb-2 bg-sky-500/10 rounded-xl p-2 border border-sky-400/20">
+        💡 Càng gần Mặt Trời, lực hút càng mạnh và quãng đường càng ngắn nên hành tinh quay hết 1 năm càng nhanh!
+      </p>
+      <div id="yearCompareList" class="flex-1 overflow-y-auto no-scrollbar space-y-1.5 pr-0.5">
+        <!-- Render động bằng JS -->
+      </div>
+    </div>
+
+    <!-- PHỤ CHẾ ĐỘ 2: Nhật thực - Nguyệt thực & PiP -->
+    <div id="subMode2" class="hidden pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+        <button id="btnSnapSolar" class="pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/40 text-amber-100">🌑 Xếp Nhật thực</button>
+        <button id="btnSnapLunar" class="pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/40 text-rose-100">🌕 Xếp Nguyệt thực</button>
+        <button id="btnEclipseAuto" class="pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">🔄 Tự quay</button>
+      </div>
+
+      <!-- Cửa sổ PiP: Góc nhìn từ Trái Đất -->
+      <div class="pointer-events-auto glass-panel rounded-2xl p-2.5 w-[210px] sm:w-[245px] border-sky-400/35">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] sm:text-xs font-extrabold text-sky-300">👀 Góc nhìn từ Trái Đất</span>
+          <span id="eclipseHouseBadge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200">☀️ Ban ngày</span>
+        </div>
+        <div class="relative w-full h-[108px] sm:h-[124px] rounded-xl overflow-hidden bg-[#030612] border border-white/15">
+          <canvas id="eclipsePipCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <p id="eclipsePipTitle" class="text-xs sm:text-sm font-extrabold text-amber-300 mt-1.5 text-center">Trăng lưỡi liềm</p>
+        <p id="eclipsePipDesc" class="text-[11px] text-slate-200 text-center leading-snug mt-0.5">Kéo Mặt Trăng chạy quanh Trái Đất hoặc xoay Trái Đất để xem Ngày & Đêm!</p>
+      </div>
+    </div>
+
+    <!-- PHỤ CHẾ ĐỘ 3: Bốn Mùa & PiP Thời tiết -->
+    <div id="subMode3" class="hidden pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+        <button data-season="spring" class="season-btn pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-pink-500/20 hover:bg-pink-500/35 border border-pink-300/30">🌸 Xuân</button>
+        <button data-season="summer" class="season-btn pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/30">☀️ Hạ</button>
+        <button data-season="autumn" class="season-btn pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-orange-500/20 hover:bg-orange-500/35 border border-orange-300/30">🍁 Thu</button>
+        <button data-season="winter" class="season-btn pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/30">❄️ Đông</button>
+        <button id="btnSeasonAuto" class="pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">🔄 Tự chạy</button>
+      </div>
+
+      <!-- Cửa sổ PiP: Thời tiết Bắc Bán Cầu -->
+      <div class="pointer-events-auto glass-panel rounded-2xl p-2.5 w-[215px] sm:w-[255px] border-emerald-400/35">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] sm:text-xs font-extrabold text-emerald-300">🇻🇳 Bắc Bán Cầu</span>
+          <span id="seasonSouthBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-400/25 text-indigo-200">Nam Bán Cầu: Đông</span>
+        </div>
+        <div class="relative w-full h-[108px] sm:h-[124px] rounded-xl overflow-hidden border border-white/15">
+          <canvas id="seasonPipCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <p id="seasonPipTitle" class="text-xs sm:text-sm font-extrabold text-amber-300 mt-1.5 text-center">☀️ Mùa Hạ (Nắng ấm)</p>
+        <p id="seasonPipDesc" class="text-[11px] text-slate-200 text-center leading-snug mt-0.5">Trục nghiêng 23,5° hướng Bắc Bán Cầu về phía Mặt Trời nên ánh sáng chiếu thẳng góc!</p>
+      </div>
+    </div>
+
+    <!-- PHỤ CHẾ ĐỘ 4: Đua Tia Sáng -->
+    <div id="subMode4" class="hidden pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col items-center gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-2 flex items-center gap-2 flex-wrap justify-center">
+        <button id="btnFireLight" class="pill-btn px-4 py-2 rounded-xl text-sm sm:text-base font-black bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/40 hover:brightness-110">
+          ⚡ Bắn Tia Sáng!
+        </button>
+        <button id="btnResetLight" class="pill-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">
+          🔄 Đặt lại
+        </button>
+        <button id="btnLightWarp" class="pill-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">
+          ⏩ Tua nhanh
+        </button>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-950/70 border border-amber-400/40 flex items-center gap-2">
+          <span class="text-xs text-slate-300 font-bold">⏱️ Đồng hồ vũ trụ:</span>
+          <span id="lightClock" class="text-sm sm:text-base font-black text-amber-300 tabular-nums">00 phút 00 giây</span>
+        </div>
+      </div>
+
+      <!-- Thông báo khi tia sáng chạm hành tinh -->
+      <div id="lightToast" class="hidden pointer-events-auto glass-panel rounded-2xl px-4 py-2 max-w-xl text-center border-amber-400/60 bg-amber-950/50">
+        <p id="lightToastText" class="text-xs sm:text-sm font-extrabold text-amber-200"></p>
+      </div>
+    </div>
+
+    <!-- PHỤ CHẾ ĐỘ 5: Sao Chổi & Thiên thạch -->
+    <div id="subMode5" class="hidden pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col items-center gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+        <button data-m5="comet" class="m5-tool-btn pill-btn active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-white/15">☄️ Thả Sao Chổi</button>
+        <button data-m5="meteor" class="m5-tool-btn pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">🌠 Mưa Sao Băng</button>
+        <button id="btnSpawnM5Sample" class="pill-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 shadow-md">
+          ✨ Thả Sao Chổi mẫu
+        </button>
+        <button id="btnClearM5" class="pill-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 border border-white/15">
+          🧹 Xóa bớt
+        </button>
+      </div>
+      <div id="m5HintBanner" class="pointer-events-auto glass-panel rounded-2xl px-4 py-1.5 max-w-xl text-center border-cyan-400/35">
+        <p id="m5HintText" class="text-xs sm:text-sm font-bold text-cyan-200">
+          ☄️ Kéo-thả như bắn ná để phóng Sao Chổi! Chú ý: Gió Mặt Trời luôn thổi đuôi sao chổi hướng ra xa Mặt Trời.
+        </p>
+      </div>
+    </div>
+
+    <!-- PHỤ CHẾ ĐỘ 6: 24 Giờ Tự Quay (Ngày & Đêm) -->
+    <div id="subMode6" class="hidden pointer-events-none absolute top-[62px] sm:top-[68px] left-0 right-0 z-20 px-2 sm:px-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-2">
+      <div class="pointer-events-auto glass-panel rounded-2xl p-2 flex flex-col gap-2 max-w-[96vw] sm:max-w-[390px]">
+        <!-- Nút mốc giờ nhanh & công tắc so sánh -->
+        <div class="flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
+          <button data-hour="6" class="m6-hour-btn pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/30">🌅 06:00</button>
+          <button data-hour="12" class="m6-hour-btn pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-yellow-400/20 hover:bg-yellow-400/35 border border-yellow-300/35">☀️ 12:00</button>
+          <button data-hour="18" class="m6-hour-btn pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-orange-500/20 hover:bg-orange-500/35 border border-orange-300/35">🌇 18:00</button>
+          <button data-hour="0" class="m6-hour-btn pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-300/35">🌙 00:00</button>
+          <button id="btnCompareDays" class="pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-300/40 text-cyan-100">🪐 So sánh ngày</button>
+        </div>
+
+        <!-- Thanh trượt kéo 0h -> 24h -->
+        <div class="flex items-center gap-2 px-1">
+          <span class="text-[11px] font-extrabold text-sky-300 whitespace-nowrap">0h</span>
+          <input id="rotHourSlider" type="range" min="0" max="24" step="0.05" value="12" class="flex-1" />
+          <span class="text-[11px] font-extrabold text-sky-300 whitespace-nowrap">24h</span>
+        </div>
+
+        <!-- Bảng mini so sánh độ dài 1 ngày các hành tinh -->
+        <div id="m6CompareBox" class="hidden pt-1 border-t border-white/10">
+          <p class="text-[11px] font-bold text-amber-200 mb-1.5">Chọn hành tinh để thử xem 1 ngày dài bao lâu:</p>
+          <div class="flex flex-wrap gap-1">
+            <button data-dayplanet="earth" class="m6-planet-btn pill-btn active px-2 py-1 rounded-lg text-[11px] font-bold border border-white/15">🌍 Trái Đất (24g)</button>
+            <button data-dayplanet="jupiter" class="m6-planet-btn pill-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 border border-white/15">🟠 Sao Mộc (~10g)</button>
+            <button data-dayplanet="mars" class="m6-planet-btn pill-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 border border-white/15">🔴 Sao Hỏa (~24,6g)</button>
+            <button data-dayplanet="venus" class="m6-planet-btn pill-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/10 border border-white/15">🟡 Sao Kim (243 ngày!)</button>
+          </div>
+          <p id="m6PlanetDayNote" class="text-[11px] text-sky-200 mt-1.5 leading-snug">Trái Đất tự quay 1 vòng quanh mình mất đúng 24 giờ = 1 Ngày Đêm.</p>
+        </div>
+      </div>
+
+      <!-- Cửa sổ Đồng hồ 24 Giờ & Bầu trời tại Ngôi nhà Việt Nam -->
+      <div class="pointer-events-auto glass-panel rounded-2xl p-2.5 w-[225px] sm:w-[262px] border-amber-400/40">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] sm:text-xs font-extrabold text-amber-300">🏠 Bầu trời Việt Nam</span>
+          <span id="m6CycleBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200">0 vòng</span>
+        </div>
+        <div class="flex items-center justify-between bg-slate-950/75 rounded-xl px-2.5 py-1 mb-1.5 border border-white/10">
+          <span id="m6DigitalClock" class="text-lg sm:text-xl font-black text-amber-300 tabular-nums">12:00</span>
+          <span id="m6TimePhase" class="text-xs font-extrabold text-sky-200">☀️ Buổi trưa</span>
+        </div>
+        <div class="relative w-full h-[96px] sm:h-[110px] rounded-xl overflow-hidden border border-white/15">
+          <canvas id="rotPipCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <p id="m6RuleText" class="text-[11px] font-extrabold text-center text-emerald-300 mt-1.5 leading-snug">
+          1 vòng tự quay = 24 giờ = 1 Ngày Đêm
+        </p>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         THẺ KHÁM PHÁ THIÊN THỂ (CHẾ ĐỘ 1)
+         ========================================== -->
+    <div id="infoCard" class="hidden absolute right-3 bottom-[92px] sm:bottom-[104px] z-30 w-[calc(100%-24px)] sm:w-[340px] glass-panel rounded-3xl p-4 border-sky-300/40 shadow-2xl">
+      <button id="btnCloseInfo" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-sm font-bold">✕</button>
+      <div class="flex items-center gap-3.5">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950/80 border border-white/15 flex-shrink-0 overflow-hidden">
+          <canvas id="infoCardCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <div>
+          <span id="infoCardType" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300">Hành tinh đất đá</span>
+          <h2 id="infoCardName" class="text-xl font-black text-white mt-0.5">Trái Đất</h2>
+          <p id="infoCardEn" class="text-xs text-slate-400 font-bold">Earth</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <div class="bg-white/5 rounded-xl p-2 border border-white/10">
+          <div class="text-[10px] text-slate-400 font-bold">Khoảng cách</div>
+          <div id="infoCardDist" class="text-xs sm:text-sm font-extrabold text-amber-300">1.00 AU</div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-2 border border-white/10">
+          <div class="text-[10px] text-slate-400 font-bold">Đặc điểm nổi bật</div>
+          <div id="infoCardHighlight" class="text-xs sm:text-sm font-extrabold text-emerald-300">Có sự sống</div>
+        </div>
+      </div>
+
+      <div class="bg-sky-500/10 rounded-xl p-2 border border-sky-400/25 mt-2 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-sky-200 font-bold">📅 1 năm (quay quanh Mặt Trời):</span>
+        <span id="infoCardYear" class="text-xs sm:text-sm font-black text-amber-300 text-right">365 ngày (1 năm)</span>
+      </div>
+
+      <p id="infoCardDesc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mt-3 font-medium">
+        Hành tinh xanh duy nhất có đại dương nước lỏng và sự sống! Trái Đất có Mặt Trăng quay quanh.
+      </p>
+    </div>
+
+    <!-- ==========================================
+         THANH ĐIỀU HƯỚNG 6 CHẾ ĐỘ PHÍA DƯỚI
+         ========================================== -->
+    <nav class="pointer-events-none absolute bottom-0 left-0 right-0 z-20 p-2 sm:p-3 flex justify-center">
+      <div class="pointer-events-auto glass-panel rounded-3xl p-1.5 sm:p-2 flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+        <button data-mode="1" class="nav-btn active flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">🪐</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">Hệ Mặt Trời</span>
+        </button>
+        <button data-mode="2" class="nav-btn flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">🌑</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">Nhật-Nguyệt thực</span>
+        </button>
+        <button data-mode="3" class="nav-btn flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">🌸</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">Bốn Mùa</span>
+        </button>
+        <button data-mode="4" class="nav-btn flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">⚡</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">Đua Tia Sáng</span>
+        </button>
+        <button data-mode="5" class="nav-btn flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">☄️</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">Sao Chổi</span>
+        </button>
+        <button data-mode="6" class="nav-btn flex flex-col items-center justify-center min-w-[58px] sm:min-w-[100px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-2xl border border-transparent">
+          <span class="text-xl sm:text-2xl leading-none">⏰</span>
+          <span class="text-[10px] sm:text-xs font-extrabold mt-1 whitespace-nowrap">24 Giờ Tự Quay</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. BỘ TỔNG HỢP ÂM THANH WEB AUDIO API (KHÔNG DÙNG FILE NGOÀI)
+         ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playPop(freq = 520) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+
+        playTing() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [587.33, 880, 1174.66, 1396.91]; // D5, A5, D6, F6
+          notes.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + idx * 0.065;
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.7);
+          });
+        }
+
+        playLaser() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(1250, now + 0.25);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1800, now);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        }
+
+        playChime(stepIndex = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const scale = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+          const freq = scale[stepIndex % scale.length];
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        }
+
+        playCometWhoosh() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const bufferSize = ctx.sampleRate * 0.35;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(420, now);
+          filter.frequency.exponentialRampToValueAtTime(1600, now + 0.32);
+          filter.Q.value = 2.5;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+        }
+
+        playMeteorCrackle() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          for (let i = 0; i < 4; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.035;
+            osc.frequency.setValueAtTime(1100 + Math.random() * 900, t);
+            osc.frequency.exponentialRampToValueAtTime(450, t + 0.06);
+            gain.gain.setValueAtTime(0.055, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.08);
+          }
+        }
+
+        playMoonImpact() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =====================================================================
+         2. DỮ LIỆU KHOA HỌC CÁC THIÊN THỂ TRONG HỆ MẶT TRỜI
+         ===================================================================== */
+      const SUN_INFO = {
+        id: 'sun',
+        name: 'Mặt Trời',
+        en: 'The Sun',
+        type: 'Ngôi sao trung tâm',
+        distText: 'Trung tâm (0 AU)',
+        highlight: 'Nguồn sáng & nhiệt',
+        yearLabel: '~230 triệu năm quanh Ngân Hà',
+        color: '#fbbf24',
+        desc: 'Quả cầu lửa khổng lồ ở trung tâm Hệ Mặt Trời, to gấp 109 lần đường kính Trái Đất! Ánh sáng Mặt Trời nuôi dưỡng mọi sự sống.'
+      };
+
+      const MOON_INFO = {
+        id: 'moon',
+        name: 'Mặt Trăng',
+        en: 'The Moon',
+        type: 'Vệ tinh tự nhiên của Trái Đất',
+        distText: '384.400 km từ Trái Đất',
+        highlight: 'Gây Nhật & Nguyệt thực',
+        yearLabel: '~27,3 ngày quanh Trái Đất',
+        color: '#cbd5e1',
+        desc: 'Mặt Trăng không tự phát sáng mà phản chiếu ánh sáng Mặt Trời. Bề mặt có nhiều hố thiên thạch vì không có lớp khí quyển bảo vệ.'
+      };
+
+      const PLANETS = [
+        {
+          id: 'mercury',
+          name: 'Sao Thủy',
+          en: 'Mercury',
+          type: 'Hành tinh đất đá',
+          au: 0.39,
+          distText: '0.39 AU (~58 triệu km)',
+          highlight: 'Quay nhanh nhất',
+          yearDays: 88,
+          yearLabel: '88 ngày (nhanh nhất!)',
+          lightTimeSec: 193, // 3 phút 13 giây
+          lightLabel: '~3 phút 13 giây',
+          easyOrbit: 74,
+          radius: 7,
+          orbitSpeed: 1.65,
+          spinSpeed: 0.4,
+          color: '#a8a29e',
+          trailColor: '#d6d3d1',
+          desc: 'Hành tinh nhỏ nhất và gần Mặt Trời nhất! Bề mặt xám nhiều hố va chạm; ban ngày cực nóng nhưng ban đêm lại đóng băng.'
+        },
+        {
+          id: 'venus',
+          name: 'Sao Kim',
+          en: 'Venus',
+          type: 'Hành tinh đất đá',
+          au: 0.72,
+          distText: '0.72 AU (~108 triệu km)',
+          highlight: 'Nóng nhất & quay ngược',
+          yearDays: 225,
+          yearLabel: '225 ngày (~0,6 năm)',
+          lightTimeSec: 360, // 6 phút
+          lightLabel: '~6 phút',
+          easyOrbit: 108,
+          radius: 10.5,
+          orbitSpeed: 1.15,
+          spinSpeed: -0.35, // Tự quay ngược chiều!
+          color: '#f59e0b',
+          trailColor: '#fbbf24',
+          desc: 'Phủ mây vàng cam dày đặc giữ nhiệt nên là hành tinh nóng nhất! Đặc biệt, Sao Kim tự quay ngược chiều so với hầu hết các hành tinh khác.'
+        },
+        {
+          id: 'earth',
+          name: 'Trái Đất',
+          en: 'Earth',
+          type: 'Hành tinh đất đá',
+          au: 1.0,
+          distText: '1.00 AU (~150 triệu km)',
+          highlight: 'Có nước & sự sống',
+          yearDays: 365,
+          yearLabel: '365 ngày (1 năm)',
+          lightTimeSec: 500, // 8 phút 20 giây
+          lightLabel: '~8 phút 20 giây',
+          easyOrbit: 148,
+          radius: 11.5,
+          orbitSpeed: 0.85,
+          spinSpeed: 1.2,
+          color: '#38bdf8',
+          trailColor: '#38bdf8',
+          desc: 'Ngôi nhà xanh của chúng ta! Hành tinh duy nhất được biết có đại dương nước lỏng, lớp khí quyển bảo vệ và một Mặt Trăng quay quanh.'
+        },
+        {
+          id: 'mars',
+          name: 'Sao Hỏa',
+          en: 'Mars',
+          type: 'Hành tinh đất đá',
+          au: 1.52,
+          distText: '1.52 AU (~228 triệu km)',
+          highlight: 'Hành tinh Đỏ',
+          yearDays: 687,
+          yearLabel: '687 ngày (~1,9 năm)',
+          lightTimeSec: 760, // 12 phút 40 giây
+          lightLabel: '~12 phút 40 giây',
+          easyOrbit: 190,
+          radius: 9,
+          orbitSpeed: 0.62,
+          spinSpeed: 1.1,
+          color: '#ef4444',
+          trailColor: '#f87171',
+          desc: 'Có màu đỏ cam do bụi sắt rỉ trên mặt đất, hai cực có chỏm băng trắng và sở hữu ngọn núi lửa lớn nhất Hệ Mặt Trời.'
+        },
+        {
+          id: 'jupiter',
+          name: 'Sao Mộc',
+          en: 'Jupiter',
+          type: 'Hành tinh khí khổng lồ',
+          au: 5.2,
+          distText: '5.20 AU (~778 triệu km)',
+          highlight: 'Lớn nhất & Vết Đỏ Lớn',
+          yearDays: 4333,
+          yearLabel: '12 năm Trái Đất',
+          lightTimeSec: 2595, // 43 phút 15 giây
+          lightLabel: '~43 phút 15 giây',
+          easyOrbit: 254,
+          radius: 23,
+          orbitSpeed: 0.34,
+          spinSpeed: 2.1,
+          color: '#d97706',
+          trailColor: '#fb923c',
+          desc: 'Anh cả khổng lồ của Hệ Mặt Trời, to gấp 11 lần đường kính Trái Đất! Nổi bật với các dải mây vằn và cơn bão Vết Đỏ Lớn tồn tại hàng trăm năm.'
+        },
+        {
+          id: 'saturn',
+          name: 'Sao Thổ',
+          en: 'Saturn',
+          type: 'Hành tinh khí khổng lồ',
+          au: 9.58,
+          distText: '9.58 AU (~1,43 tỷ km)',
+          highlight: 'Vành đai băng rực rỡ',
+          yearDays: 10759,
+          yearLabel: '29,5 năm Trái Đất',
+          lightTimeSec: 4800, // 1 giờ 20 phút
+          lightLabel: '~1 giờ 20 phút',
+          easyOrbit: 320,
+          radius: 19,
+          orbitSpeed: 0.24,
+          spinSpeed: 1.8,
+          color: '#eab308',
+          trailColor: '#fde047',
+          desc: 'Nổi tiếng với hệ thống vành đai lấp lánh làm từ hàng tỷ mảnh băng và đá. Sao Thổ nhẹ đến mức nếu có bể nước đủ to, nó sẽ nổi được!'
+        },
+        {
+          id: 'uranus',
+          name: 'Sao Thiên Vương',
+          en: 'Uranus',
+          type: 'Hành tinh băng khổng lồ',
+          au: 19.2,
+          distText: '19.2 AU (~2,87 tỷ km)',
+          highlight: 'Trục nghiêng 98°',
+          yearDays: 30687,
+          yearLabel: '84 năm Trái Đất',
+          lightTimeSec: 9600, // 2 giờ 40 phút
+          lightLabel: '~2 giờ 40 phút',
+          easyOrbit: 378,
+          radius: 14,
+          orbitSpeed: 0.16,
+          spinSpeed: 1.3,
+          color: '#22d3ee',
+          trailColor: '#67e8f9',
+          desc: 'Có màu xanh ngọc dịu mắt và trục quay nằm nghiêng hẳn 98°, giống như một quả bóng đang lăn trên quỹ đạo quanh Mặt Trời!'
+        },
+        {
+          id: 'neptune',
+          name: 'Sao Hải Vương',
+          en: 'Neptune',
+          type: 'Hành tinh băng khổng lồ',
+          au: 30.07,
+          distText: '30.07 AU (~4,5 tỷ km)',
+          highlight: 'Xa nhất & gió siêu thanh',
+          yearDays: 60190,
+          yearLabel: '165 năm (chậm nhất!)',
+          lightTimeSec: 15000, // 4 giờ 10 phút
+          lightLabel: '~4 giờ 10 phút',
+          easyOrbit: 430,
+          radius: 13.5,
+          orbitSpeed: 0.11,
+          spinSpeed: 1.4,
+          color: '#3b82f6',
+          trailColor: '#60a5fa',
+          desc: 'Hành tinh xa Mặt Trời nhất, có màu xanh dương đậm tuyệt đẹp và những cơn gió siêu thanh thổi mạnh nhất cả Hệ Mặt Trời.'
+        }
+      ];
+
+      /* =====================================================================
+         3. TRẠNG THÁI TOÀN CỤC CỦA ỨNG DỤNG
+         ===================================================================== */
+      const canvas = document.getElementById('spaceCanvas');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const state = {
+        mode: 1, // 1..5
+        paused: false,
+        speed: 1.0,
+        showLabels: true,
+        simTime: 0,
+        selectedBody: null,
+
+        // Nền sao & tiểu hành tinh
+        stars: [],
+        asteroids: [],
+
+        // Chế độ 1: Toàn cảnh
+        m1View: 'easy', // 'easy' | 'true' | 'helix'
+        m1EasyCam: { x: 0, y: 0, zoom: 1.0 },
+        m1TrueCam: { offsetX: 110, targetOffsetX: 110, auPx: 190 },
+        m1ElapsedEarthDays: 0,
+        m1ShowYearPanel: false,
+        m1Helix: {
+          yaw: 0.72,
+          pitch: 0.24,
+          trails: PLANETS.map(() => []),
+          sunZ: 0,
+          stars3D: [],
+          pulseOffset: 0
+        },
+        planetAngles: PLANETS.map((_, i) => i * 0.95 + 0.4),
+        moonAngleM1: 0,
+
+        // Chế độ 2: Nhật - Nguyệt thực
+        m2: {
+          moonAngle: 2.35, // Math.PI = Nhật thực, 0 = Nguyệt thực
+          targetMoonAngle: null,
+          earthSpin: 0.4,
+          autoSpin: false,
+          dragging: null, // 'moon' | 'earth'
+          lastEclipseState: 'none', // 'none' | 'solar' | 'lunar'
+          earthPos: { x: 0, y: 0, r: 54 },
+          moonOrbitR: 155,
+          moonPos: { x: 0, y: 0, r: 19 }
+        },
+
+        // Chế độ 3: Bốn mùa
+        m3: {
+          earthAngle: Math.PI, // Math.PI = Hạ (trái), PI/2 = Thu (dưới), 0 = Đông (phải), -PI/2 = Xuân (trên)
+          targetAngle: null,
+          autoOrbit: false,
+          draggingEarth: false,
+          sunPos: { x: 0, y: 0 },
+          orbitRx: 210,
+          orbitRy: 145,
+          earthPos: { x: 0, y: 0, r: 30 },
+          weatherParticles: []
+        },
+
+        // Chế độ 4: Đua tia sáng
+        m4: {
+          running: false,
+          finished: false,
+          warp: false,
+          elapsedSec: 0, // 0..15500 giây
+          auPx: 260,
+          camX: 0,
+          manualPan: false,
+          hitFlags: PLANETS.map(() => false),
+          flashes: PLANETS.map(() => 0),
+          photons: []
+        },
+
+        // Chế độ 5: Sao chổi & Thiên thạch
+        m5: {
+          tool: 'comet', // 'comet' | 'meteor'
+          comets: [],
+          meteors: [],
+          sparks: [],
+          moonCraters: [
+            { a: 0.6, d: 0.35, r: 4 },
+            { a: 2.4, d: 0.5, r: 5 },
+            { a: 4.1, d: 0.4, r: 3.5 }
+          ],
+          sling: { active: false, startX: 0, startY: 0, curX: 0, curY: 0 },
+          earthPos: { x: 0, y: 0, r: 34 },
+          moonPos: { x: 0, y: 0, r: 16 },
+          sunPos: { x: 0, y: 0, r: 34 },
+          m5PlanetAngles: [0.5, 2.2, 4.1, 1.3, 5.4],
+          m5MoonAngle: 0.9
+        },
+
+        // Chế độ 6: 24 Giờ Tự Quay (Ngày & Đêm)
+        m6: {
+          hour: 12.0, // 0..24 giờ tại Ngôi nhà Việt Nam (12h = hướng thẳng Mặt Trời bên trái)
+          cycles: 0,
+          flashAlpha: 0,
+          dragging: false,
+          comparePlanet: 'earth', // 'earth' | 'jupiter' | 'mars' | 'venus'
+          planetPos: { x: 0, y: 0, r: 95 }
+        },
+
+        // Theo dõi con trỏ & đa chạm (Pinch-to-zoom)
+        pointers: new Map(),
+        pinchStartDist: 0,
+        pinchStartZoom: 1,
+        dragStart: { x: 0, y: 0, moved: false }
+      };
+
+      /* =====================================================================
+         4. KHỞI TẠO NỀN SAO, TIỂU HÀNH TINH & HẠT THỜI TIẾT
+         ===================================================================== */
+      function initBackgroundAssets() {
+        state.stars = [];
+        for (let i = 0; i < 240; i++) {
+          state.stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: Math.random() * 1.6 + 0.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.6 + Math.random() * 1.8,
+            hue: Math.random() < 0.2 ? 200 + Math.random() * 40 : 40 + Math.random() * 20
+          });
+        }
+
+        state.asteroids = [];
+        for (let i = 0; i < 210; i++) {
+          state.asteroids.push({
+            angle: Math.random() * Math.PI * 2,
+            radiusFactor: 212 + Math.random() * 22, // Giữa Sao Hỏa (190) và Sao Mộc (254)
+            size: 1.1 + Math.random() * 2.1,
+            speed: 0.38 + Math.random() * 0.16,
+            shade: 110 + Math.floor(Math.random() * 75)
+          });
+        }
+
+        // Sao 3D cho chế độ Xoắn ốc
+        state.m1Helix.stars3D = [];
+        for (let i = 0; i < 210; i++) {
+          state.m1Helix.stars3D.push({
+            x: (Math.random() - 0.5) * 1500,
+            y: (Math.random() - 0.5) * 980,
+            z: Math.random() * 1400 - 700,
+            r: Math.random() * 1.9 + 0.6,
+            speedMul: 0.7 + Math.random() * 1.1
+          });
+        }
+
+        // Hạt thời tiết cho PiP Chế độ 3
+        state.m3.weatherParticles = [];
+        for (let i = 0; i < 28; i++) {
+          state.m3.weatherParticles.push({
+            x: Math.random(),
+            y: Math.random(),
+            vx: (Math.random() - 0.5) * 0.18,
+            vy: 0.12 + Math.random() * 0.22,
+            size: 2 + Math.random() * 3,
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      /* =====================================================================
+         5. HÀM VẼ ĐỒ HỌA HÀNH TINH & THIÊN THỂ CHÂN THỰC
+         ===================================================================== */
+      function drawSpaceBackground(c, w, h, time) {
+        // Nền chuyển sắc vũ trụ sâu
+        const bgGrad = c.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+        bgGrad.addColorStop(0, '#0b1330');
+        bgGrad.addColorStop(0.55, '#060a1d');
+        bgGrad.addColorStop(1, '#02040c');
+        c.fillStyle = bgGrad;
+        c.fillRect(0, 0, w, h);
+
+        // Dải tinh vân mờ nhẹ
+        c.save();
+        const neb1 = c.createRadialGradient(w * 0.22, h * 0.28, 10, w * 0.22, h * 0.28, Math.min(w, h) * 0.42);
+        neb1.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        neb1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        c.fillStyle = neb1;
+        c.fillRect(0, 0, w, h);
+
+        const neb2 = c.createRadialGradient(w * 0.78, h * 0.72, 10, w * 0.78, h * 0.72, Math.min(w, h) * 0.45);
+        neb2.addColorStop(0, 'rgba(139, 92, 246, 0.08)');
+        neb2.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        c.fillStyle = neb2;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+
+        // Các ngôi sao lấp lánh
+        for (let i = 0; i < state.stars.length; i++) {
+          const s = state.stars[i];
+          const alpha = 0.35 + 0.6 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+          c.fillStyle = `hsla(${s.hue}, 80%, 92%, ${alpha.toFixed(2)})`;
+          c.beginPath();
+          c.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      function drawSun(c, x, y, r, time) {
+        c.save();
+        // Hào quang tỏa rộng
+        const pulse = 1 + 0.04 * Math.sin(time * 2.4);
+        const halo = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.8 * pulse);
+        halo.addColorStop(0, 'rgba(255, 220, 90, 0.72)');
+        halo.addColorStop(0.35, 'rgba(251, 146, 60, 0.28)');
+        halo.addColorStop(0.7, 'rgba(234, 88, 12, 0.08)');
+        halo.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        c.fillStyle = halo;
+        c.beginPath();
+        c.arc(x, y, r * 2.8 * pulse, 0, Math.PI * 2);
+        c.fill();
+
+        // Quả cầu Mặt Trời
+        const bodyGrad = c.createRadialGradient(x - r * 0.22, y - r * 0.22, r * 0.1, x, y, r);
+        bodyGrad.addColorStop(0, '#fffbeb');
+        bodyGrad.addColorStop(0.35, '#fde047');
+        bodyGrad.addColorStop(0.75, '#f97316');
+        bodyGrad.addColorStop(1, '#dc2626');
+        c.fillStyle = bodyGrad;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawMoonBody(c, x, y, r, opts = {}) {
+        c.save();
+        const blood = opts.bloodAmount || 0; // 0..1 khi Nguyệt thực
+        const grad = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        if (blood > 0.05) {
+          grad.addColorStop(0, `rgb(${Math.round(226 - blood * 35)}, ${Math.round(232 - blood * 155)}, ${Math.round(240 - blood * 195)})`);
+          grad.addColorStop(1, `rgb(${Math.round(148 - blood * 40)}, ${Math.round(163 - blood * 135)}, ${Math.round(184 - blood * 165)})`);
+        } else {
+          grad.addColorStop(0, '#f1f5f9');
+          grad.addColorStop(0.7, '#cbd5e1');
+          grad.addColorStop(1, '#64748b');
+        }
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+
+        // Vẽ các hố thiên thạch đặc trưng
+        c.save();
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.clip();
+
+        const craters = opts.craters || [
+          { a: 0.7, d: 0.35, r: r * 0.2 },
+          { a: 2.5, d: 0.45, r: r * 0.25 },
+          { a: 4.3, d: 0.3, r: r * 0.16 },
+          { a: 5.5, d: 0.55, r: r * 0.14 }
+        ];
+        c.fillStyle = blood > 0.2 ? 'rgba(85, 15, 10, 0.38)' : 'rgba(71, 85, 105, 0.32)';
+        craters.forEach(cr => {
+          const cx = x + Math.cos(cr.a) * r * cr.d;
+          const cy = y + Math.sin(cr.a) * r * cr.d;
+          const crR = opts.craters ? cr.r : cr.r;
+          c.beginPath();
+          c.arc(cx, cy, Math.max(1.2, crR), 0, Math.PI * 2);
+          c.fill();
+        });
+        c.restore();
+        c.restore();
+      }
+
+      function drawPlanetBody(c, id, x, y, r, time, opts = {}) {
+        c.save();
+        c.translate(x, y);
+
+        // Vành đai phía sau cho Sao Thổ & Sao Thiên Vương
+        if (id === 'saturn') {
+          c.save();
+          c.rotate(-0.34);
+          c.beginPath();
+          c.ellipse(0, 0, r * 2.25, r * 0.68, 0, Math.PI, Math.PI * 2);
+          c.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+          c.lineWidth = Math.max(2, r * 0.32);
+          c.stroke();
+          c.beginPath();
+          c.ellipse(0, 0, r * 1.78, r * 0.52, 0, Math.PI, Math.PI * 2);
+          c.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+          c.lineWidth = Math.max(1.5, r * 0.16);
+          c.stroke();
+          c.restore();
+        } else if (id === 'uranus') {
+          c.save();
+          c.rotate(1.42); // Nghiêng ~98 độ
+          c.beginPath();
+          c.ellipse(0, 0, r * 1.75, r * 0.42, 0, Math.PI, Math.PI * 2);
+          c.strokeStyle = 'rgba(165, 243, 252, 0.35)';
+          c.lineWidth = Math.max(1.2, r * 0.12);
+          c.stroke();
+          c.restore();
+        }
+
+        // Clip hình cầu hành tinh
+        c.save();
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.clip();
+
+        if (id === 'mercury') {
+          const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#d6d3d1');
+          g.addColorStop(1, '#57534e');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+          c.fillStyle = 'rgba(41, 37, 36, 0.35)';
+          c.beginPath(); c.arc(-r * 0.25, -r * 0.1, r * 0.22, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(r * 0.3, r * 0.25, r * 0.28, 0, Math.PI * 2); c.fill();
+        } else if (id === 'venus') {
+          const g = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#fef08a');
+          g.addColorStop(0.55, '#f59e0b');
+          g.addColorStop(1, '#92400e');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+          // Vệt mây xoay ngược chiều
+          const shift = ((-time * 8) % (r * 2));
+          c.strokeStyle = 'rgba(255, 251, 235, 0.35)';
+          c.lineWidth = Math.max(1.5, r * 0.18);
+          for (let i = -1; i <= 1; i++) {
+            c.beginPath();
+            c.moveTo(-r * 1.5 + shift, i * r * 0.38);
+            c.quadraticCurveTo(0, i * r * 0.38 + r * 0.15, r * 1.5 + shift, i * r * 0.38);
+            c.stroke();
+          }
+        } else if (id === 'earth') {
+          // Đại dương xanh
+          const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#38bdf8');
+          g.addColorStop(0.6, '#0284c7');
+          g.addColorStop(1, '#1e3a8a');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+
+          // Lục địa xoay theo thời gian
+          const spinOffset = ((opts.spin !== undefined ? opts.spin : time * 0.4) % (Math.PI * 2)) / (Math.PI * 2);
+          const dx = (spinOffset - 0.5) * r * 2.2;
+          c.fillStyle = '#22c55e';
+          c.beginPath(); c.ellipse(dx - r * 0.3, -r * 0.2, r * 0.42, r * 0.28, 0.3, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(dx + r * 0.45, r * 0.22, r * 0.34, r * 0.42, -0.2, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(dx - r * 1.3, r * 0.15, r * 0.35, r * 0.3, 0.1, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(dx + r * 1.35, -r * 0.25, r * 0.38, r * 0.25, -0.1, 0, Math.PI * 2); c.fill();
+
+          // Mây trắng
+          c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          c.beginPath(); c.ellipse(dx * 0.6 + r * 0.1, -r * 0.42, r * 0.48, r * 0.12, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(dx * 0.7 - r * 0.3, r * 0.45, r * 0.42, r * 0.11, 0.1, 0, Math.PI * 2); c.fill();
+        } else if (id === 'mars') {
+          const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#fb923c');
+          g.addColorStop(0.6, '#dc2626');
+          g.addColorStop(1, '#7f1d1d');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+          // Chỏm băng 2 cực
+          c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          c.beginPath(); c.ellipse(0, -r * 0.88, r * 0.45, r * 0.18, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(0, r * 0.9, r * 0.38, r * 0.15, 0, 0, Math.PI * 2); c.fill();
+        } else if (id === 'jupiter') {
+          const g = c.createLinearGradient(0, -r, 0, r);
+          g.addColorStop(0, '#a16207');
+          g.addColorStop(0.2, '#fef3c7');
+          g.addColorStop(0.38, '#d97706');
+          g.addColorStop(0.55, '#fde68a');
+          g.addColorStop(0.72, '#b45309');
+          g.addColorStop(0.88, '#fed7aa');
+          g.addColorStop(1, '#78350f');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+          // Vết Đỏ Lớn
+          const spotX = Math.sin(time * 0.8) * r * 0.45;
+          c.fillStyle = '#dc2626';
+          c.beginPath();
+          c.ellipse(spotX, r * 0.25, r * 0.28, r * 0.16, -0.08, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = 'rgba(254, 215, 170, 0.65)';
+          c.lineWidth = Math.max(1, r * 0.06);
+          c.stroke();
+        } else if (id === 'saturn') {
+          const g = c.createLinearGradient(0, -r, 0, r);
+          g.addColorStop(0, '#ca8a04');
+          g.addColorStop(0.3, '#fef08a');
+          g.addColorStop(0.6, '#eab308');
+          g.addColorStop(0.85, '#fde047');
+          g.addColorStop(1, '#854d0e');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+        } else if (id === 'uranus') {
+          const g = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#cffafe');
+          g.addColorStop(0.6, '#22d3ee');
+          g.addColorStop(1, '#0e7490');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+        } else if (id === 'neptune') {
+          const g = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+          g.addColorStop(0, '#60a5fa');
+          g.addColorStop(0.6, '#2563eb');
+          g.addColorStop(1, '#1e3a8a');
+          c.fillStyle = g;
+          c.fillRect(-r, -r, r * 2, r * 2);
+          // Vệt gió sáng
+          c.strokeStyle = 'rgba(191, 219, 254, 0.55)';
+          c.lineWidth = Math.max(1, r * 0.12);
+          c.beginPath(); c.moveTo(-r * 0.5, -r * 0.2); c.lineTo(r * 0.45, -r * 0.2); c.stroke();
+          c.beginPath(); c.moveTo(-r * 0.3, r * 0.25); c.lineTo(r * 0.5, r * 0.25); c.stroke();
+        }
+
+        // Bóng đổ nhẹ 3D nếu không tắt shading
+        if (!opts.noShade) {
+          const shade = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.2, 0, 0, r * 1.05);
+          shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+          shade.addColorStop(0.65, 'rgba(0,0,0,0)');
+          shade.addColorStop(1, 'rgba(0,0,0,0.45)');
+          c.fillStyle = shade;
+          c.fillRect(-r, -r, r * 2, r * 2);
+        }
+        c.restore();
+
+        // Viền khí quyển xanh cho Trái Đất nếu yêu cầu
+        if (id === 'earth' && opts.atmosphere) {
+          const atmo = c.createRadialGradient(0, 0, r * 0.95, 0, 0, r * 1.48);
+          atmo.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+          atmo.addColorStop(0.6, 'rgba(56, 189, 248, 0.18)');
+          atmo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          c.fillStyle = atmo;
+          c.beginPath();
+          c.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Vành đai phía trước cho Sao Thổ & Sao Thiên Vương
+        if (id === 'saturn') {
+          c.save();
+          c.rotate(-0.34);
+          c.beginPath();
+          c.ellipse(0, 0, r * 2.25, r * 0.68, 0, 0, Math.PI);
+          c.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+          c.lineWidth = Math.max(2, r * 0.32);
+          c.stroke();
+          c.beginPath();
+          c.ellipse(0, 0, r * 1.78, r * 0.52, 0, 0, Math.PI);
+          c.strokeStyle = 'rgba(254, 240, 138, 0.6)';
+          c.lineWidth = Math.max(1.5, r * 0.16);
+          c.stroke();
+          c.restore();
+        } else if (id === 'uranus') {
+          c.save();
+          c.rotate(1.42);
+          c.beginPath();
+          c.ellipse(0, 0, r * 1.75, r * 0.42, 0, 0, Math.PI);
+          c.strokeStyle = 'rgba(165, 243, 252, 0.5)';
+          c.lineWidth = Math.max(1.2, r * 0.12);
+          c.stroke();
+          c.restore();
+        }
+
+        c.restore();
+      }
+
+      /* =====================================================================
+         6. CẬP NHẬT & VẼ CHẾ ĐỘ 1: TOÀN CẢNH HỆ MẶT TRỜI
+         ===================================================================== */
+      let m1HitTargets = [];
+
+      function updateYearCompareUI() {
+        const totalDays = Math.floor(state.m1ElapsedEarthDays);
+        const years = Math.floor(totalDays / 365);
+        const remDays = totalDays % 365;
+        const clockEl = document.getElementById('earthYearClockText');
+        if (clockEl) {
+          clockEl.textContent = `${years} năm ${remDays} ngày`;
+        }
+
+        if (!state.m1ShowYearPanel) return;
+        PLANETS.forEach(p => {
+          const laps = state.m1ElapsedEarthDays / p.yearDays;
+          const pct = (laps % 1) * 100;
+          const bar = document.getElementById(`yearBar_${p.id}`);
+          const lapEl = document.getElementById(`yearLap_${p.id}`);
+          if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+          if (lapEl) lapEl.textContent = `${laps.toFixed(2)} vòng`;
+        });
+      }
+
+      function updateAndDrawMode1(dt) {
+        if (!state.paused) {
+          if (state.m1View === 'helix') {
+            for (let i = 0; i < PLANETS.length; i++) {
+              state.planetAngles[i] += PLANETS[i].orbitSpeed * dt * state.speed * 0.65;
+            }
+          } else {
+            // Tỷ lệ thời gian thực theo chu kỳ quỹ đạo: 1 năm Trái Đất (365 ngày) ~ 12 giây ở tốc độ 1.0x
+            const deltaDays = (365 / 12) * dt * state.speed;
+            state.m1ElapsedEarthDays += deltaDays;
+            for (let i = 0; i < PLANETS.length; i++) {
+              state.planetAngles[i] += (deltaDays / PLANETS[i].yearDays) * Math.PI * 2;
+            }
+          }
+          state.moonAngleM1 += 3.2 * dt * state.speed;
+          for (let i = 0; i < state.asteroids.length; i++) {
+            state.asteroids[i].angle += state.asteroids[i].speed * dt * state.speed * 0.3;
+          }
+        }
+
+        if (state.m1View !== 'helix') {
+          updateYearCompareUI();
+        }
+
+        m1HitTargets = [];
+        if (state.m1View === 'easy') {
+          drawMode1Easy();
+        } else if (state.m1View === 'true') {
+          drawMode1TrueScale(dt);
+        } else {
+          drawMode1Helix(dt);
+        }
+      }
+
+      function drawMode1Easy() {
+        const minDim = Math.min(W, H);
+        const baseScale = (minDim * 0.45) / 445;
+        const zoom = baseScale * state.m1EasyCam.zoom;
+        const cx = W * 0.5 + state.m1EasyCam.x;
+        const cy = H * 0.52 + state.m1EasyCam.y;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Vẽ quỹ đạo
+        if (state.showLabels) {
+          PLANETS.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.easyOrbit * zoom, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(148, 185, 255, 0.18)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          });
+        }
+
+        // Vẽ vành đai tiểu hành tinh giữa Sao Hỏa & Sao Mộc
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+        for (let i = 0; i < state.asteroids.length; i++) {
+          const a = state.asteroids[i];
+          const ax = Math.cos(a.angle) * a.radiusFactor * zoom;
+          const ay = Math.sin(a.angle) * a.radiusFactor * zoom;
+          ctx.beginPath();
+          ctx.arc(ax, ay, Math.max(0.8, a.size * zoom * 0.7), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Vẽ Mặt Trời
+        const sunR = Math.max(18, 34 * zoom);
+        drawSun(ctx, 0, 0, sunR, state.simTime);
+        m1HitTargets.push({ info: SUN_INFO, x: cx, y: cy, r: Math.max(26, sunR + 8) });
+
+        // Vẽ 8 hành tinh + Mặt Trăng quanh Trái Đất
+        PLANETS.forEach((p, idx) => {
+          const ang = state.planetAngles[idx];
+          const px = Math.cos(ang) * p.easyOrbit * zoom;
+          const py = Math.sin(ang) * p.easyOrbit * zoom;
+          const pr = Math.max(4.5, p.radius * zoom);
+
+          drawPlanetBody(ctx, p.id, px, py, pr, state.simTime);
+          m1HitTargets.push({ info: p, x: cx + px, y: cy + py, r: Math.max(22, pr + 10) });
+
+          // Mặt Trăng của Trái Đất
+          if (p.id === 'earth') {
+            const mOrbit = Math.max(16, pr * 2.15);
+            if (state.showLabels) {
+              ctx.beginPath();
+              ctx.arc(px, py, mOrbit, 0, Math.PI * 2);
+              ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+            }
+            const mx = px + Math.cos(state.moonAngleM1) * mOrbit;
+            const my = py + Math.sin(state.moonAngleM1) * mOrbit;
+            const mr = Math.max(3, pr * 0.32);
+            drawMoonBody(ctx, mx, my, mr);
+            m1HitTargets.push({ info: MOON_INFO, x: cx + mx, y: cy + my, r: Math.max(16, mr + 8) });
+          }
+
+          // Nhãn tên
+          if (state.showLabels) {
+            ctx.font = '700 12px Nunito, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(p.name, px, py + pr + 15);
+          }
+        });
+
+        ctx.restore();
+
+        // Gợi ý nhỏ chạm hành tinh
+        if (!state.selectedBody) {
+          ctx.save();
+          ctx.font = '700 12px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+          ctx.fillText('👆 Chạm vào bất kỳ hành tinh nào để mở Thẻ Khám Phá • Kéo/Phóng to tự do', W * 0.5, H - 96);
+          ctx.restore();
+        }
+      }
+
+      function drawMode1TrueScale(dt) {
+        // Mượt hóa camera khi bấm bay tới hành tinh
+        state.m1TrueCam.offsetX += (state.m1TrueCam.targetOffsetX - state.m1TrueCam.offsetX) * Math.min(1, dt * 8);
+
+        const auPx = state.m1TrueCam.auPx;
+        const sunX = state.m1TrueCam.offsetX;
+        const cy = H * 0.54;
+
+        // Đường trục đo khoảng cách
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 185, 255, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sunX, cy);
+        ctx.lineTo(sunX + 31.5 * auPx, cy);
+        ctx.stroke();
+
+        // Thước đo AU
+        const rulerY = H - 118;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(20, sunX), rulerY);
+        ctx.lineTo(Math.min(W - 20, sunX + 31 * auPx), rulerY);
+        ctx.stroke();
+
+        ctx.font = '700 11px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        for (let au = 0; au <= 31; au++) {
+          const rx = sunX + au * auPx;
+          if (rx < -40 || rx > W + 40) continue;
+          ctx.strokeStyle = au % 5 === 0 ? 'rgba(251, 191, 36, 0.8)' : 'rgba(148, 185, 255, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(rx, rulerY - (au % 5 === 0 ? 10 : 5));
+          ctx.lineTo(rx, rulerY + 5);
+          ctx.stroke();
+          if (au === 0 || au === 1 || au % 2 === 0) {
+            ctx.fillStyle = au === 1 ? '#38bdf8' : '#cbd5e1';
+            ctx.fillText(`${au} AU`, rx, rulerY + 18);
+          }
+        }
+
+        // Vẽ Mặt Trời
+        if (sunX > -120 && sunX < W + 120) {
+          drawSun(ctx, sunX, cy, 42, state.simTime);
+          m1HitTargets.push({ info: SUN_INFO, x: sunX, y: cy, r: 48 });
+          ctx.fillStyle = '#fde047';
+          ctx.font = '800 13px Nunito, sans-serif';
+          ctx.fillText('Mặt Trời', sunX, cy + 62);
+        }
+
+        // Vẽ Vành đai tiểu hành tinh ở ~2.7 AU
+        const beltX = sunX + 2.75 * auPx;
+        if (beltX > -100 && beltX < W + 100) {
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.4)';
+          for (let i = 0; i < 40; i++) {
+            const bx = beltX + ((i * 37) % 90) - 45;
+            const by = cy + Math.sin(i * 1.7 + state.simTime * 0.5) * 85;
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.75)';
+          ctx.font = '700 11px Nunito, sans-serif';
+          ctx.fillText('Vành đai Tiểu hành tinh (~2.7 AU)', beltX, cy - 95);
+        }
+
+        // Vẽ 8 hành tinh đúng tỷ lệ AU
+        PLANETS.forEach(p => {
+          const px = sunX + p.au * auPx;
+          if (px < -100 || px > W + 100) return;
+
+          // Vòng cung quỹ đạo tượng trưng
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(148, 185, 255, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.moveTo(px, cy - 90);
+          ctx.lineTo(px, cy + 90);
+          ctx.stroke();
+
+          const pr = Math.max(8, p.radius * 1.15);
+          drawPlanetBody(ctx, p.id, px, cy, pr, state.simTime);
+          m1HitTargets.push({ info: p, x: px, y: cy, r: Math.max(24, pr + 10) });
+
+          if (p.id === 'earth') {
+            const mx = px + Math.cos(state.moonAngleM1) * 26;
+            const my = cy + Math.sin(state.moonAngleM1) * 26;
+            drawMoonBody(ctx, mx, my, 4.5);
+          }
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 13px Nunito, sans-serif';
+          ctx.fillText(p.name, px, cy - pr - 16);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '700 11px Nunito, sans-serif';
+          ctx.fillText(`${p.au} AU`, px, cy + pr + 18);
+        });
+
+        ctx.restore();
+      }
+
+      function drawMode1Helix(dt) {
+        const hx = state.m1Helix;
+        const speedForward = 165 * state.speed;
+        const moveDt = state.paused ? 0 : dt;
+        hx.pulseOffset = (hx.pulseOffset + moveDt * 1.8 * state.speed) % 1;
+
+        // Cập nhật luồng sao 3D (starfield warp streaks) trôi ngược chiều bay của Mặt Trời
+        hx.stars3D.forEach(s => {
+          s.z -= speedForward * moveDt * 2.4 * s.speedMul;
+          if (s.z < -700) {
+            s.z = 700;
+            s.x = (Math.random() - 0.5) * 1500;
+            s.y = (Math.random() - 0.5) * 980;
+          }
+        });
+
+        // Mặt Trời dẫn đầu tại z = 145, các hành tinh xoay quanh trục nghiêng hơi lùi sau đầu Mặt Trời
+        const sunHeadZ = 145;
+        if (!state.paused) {
+          PLANETS.forEach((p, i) => {
+            const orbitR = 30 + i * 25;
+            const ang = state.planetAngles[i] * 1.45;
+            const px = Math.cos(ang) * orbitR;
+            const py = Math.sin(ang) * orbitR;
+            const planetZ = sunHeadZ - 14 - i * 4.5;
+            const trail = hx.trails[i];
+
+            for (let k = 0; k < trail.length; k++) {
+              trail[k].z -= speedForward * dt;
+            }
+            trail.push({ x: px, y: py, z: planetZ });
+            while (trail.length > 145) trail.shift();
+          });
+        }
+
+        // Phép chiếu 3D -> 2D với góc xoay yaw & pitch
+        const cosY = Math.cos(hx.yaw), sinY = Math.sin(hx.yaw);
+        const cosP = Math.cos(hx.pitch), sinP = Math.sin(hx.pitch);
+        const fov = Math.min(W, H) * 0.92;
+        const camDist = 680;
+        const cx = W * 0.5;
+        const cy = H * 0.54;
+
+        function project(x, y, z) {
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+          const y2 = y * cosP - z1 * sinP;
+          const z2 = y * sinP + z1 * cosP;
+          const depth = camDist - z2;
+          if (depth < 40) return null;
+          const scale = fov / depth;
+          return { sx: cx + x1 * scale, sy: cy + y2 * scale, scale, depth };
+        }
+
+        ctx.save();
+
+        // 1. Vẽ luồng sao nền dạng vệt tốc độ (warp streaks) trôi ngược chiều bay
+        hx.stars3D.forEach(s => {
+          const pHead = project(s.x, s.y, s.z);
+          const pTail = project(s.x, s.y, s.z + 38 * s.speedMul * state.speed);
+          if (!pHead || !pTail) return;
+          const alpha = Math.min(0.85, pHead.scale * 0.65);
+          ctx.strokeStyle = `rgba(186, 230, 253, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(0.8, s.r * pHead.scale * 0.65);
+          ctx.beginPath();
+          ctx.moveTo(pHead.sx, pHead.sy);
+          ctx.lineTo(pTail.sx, pTail.sy);
+          ctx.stroke();
+        });
+
+        // 2. Vẽ dải vệt sáng vàng rực rỡ phía sau Mặt Trời (Sun trajectory trail)
+        const sunTail = project(0, 0, -520);
+        const sunHead = project(0, 0, sunHeadZ);
+        const sunAhead = project(0, 0, sunHeadZ + 125);
+        if (sunTail && sunHead) {
+          // Lớp hào quang vệt bay rộng
+          const glowGrad = ctx.createLinearGradient(sunTail.sx, sunTail.sy, sunHead.sx, sunHead.sy);
+          glowGrad.addColorStop(0, 'rgba(251, 146, 60, 0)');
+          glowGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.25)');
+          glowGrad.addColorStop(1, 'rgba(254, 240, 138, 0.72)');
+          ctx.strokeStyle = glowGrad;
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sunTail.sx, sunTail.sy);
+          ctx.lineTo(sunHead.sx, sunHead.sy);
+          ctx.stroke();
+
+          // Lõi tia sáng vàng sáng rực
+          const coreGrad = ctx.createLinearGradient(sunTail.sx, sunTail.sy, sunHead.sx, sunHead.sy);
+          coreGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
+          coreGrad.addColorStop(0.7, 'rgba(253, 224, 71, 0.65)');
+          coreGrad.addColorStop(1, '#fffbeb');
+          ctx.strokeStyle = coreGrad;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(sunTail.sx, sunTail.sy);
+          ctx.lineTo(sunHead.sx, sunHead.sy);
+          ctx.stroke();
+        }
+
+        // 3. Vẽ các vòng sóng động (motion rings) chạy dọc trục bay để cảm nhận rõ Mặt Trời đang lao tới
+        for (let rIdx = 0; rIdx < 5; rIdx++) {
+          const t = (rIdx / 5 + (1 - hx.pulseOffset)) % 1;
+          const ringZ = sunHeadZ - 420 * t;
+          const ringR = 14 + t * 24;
+          const alpha = (1 - t) * 0.45;
+          ctx.beginPath();
+          let started = false;
+          for (let seg = 0; seg <= 20; seg++) {
+            const a = (seg / 20) * Math.PI * 2;
+            const pt = project(Math.cos(a) * ringR, Math.sin(a) * ringR, ringZ);
+            if (!pt) continue;
+            if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; }
+            else ctx.lineTo(pt.sx, pt.sy);
+          }
+          ctx.strokeStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // 4. Mũi tên động chỉ hướng bay về phía trước của Mặt Trời + nhãn ~230 km/s
+        if (sunHead && sunAhead) {
+          const dx = sunAhead.sx - sunHead.sx;
+          const dy = sunAhead.sy - sunHead.sy;
+          const ang = Math.atan2(dy, dx);
+
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(sunHead.sx, sunHead.sy);
+          ctx.lineTo(sunAhead.sx, sunAhead.sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Đầu mũi tên hướng bay
+          const headLen = 13;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(sunAhead.sx, sunAhead.sy);
+          ctx.lineTo(sunAhead.sx - headLen * Math.cos(ang - 0.45), sunAhead.sy - headLen * Math.sin(ang - 0.45));
+          ctx.lineTo(sunAhead.sx - headLen * Math.cos(ang + 0.45), sunAhead.sy - headLen * Math.sin(ang + 0.45));
+          ctx.closePath();
+          ctx.fill();
+
+          // Nhãn tốc độ bay của Mặt Trời
+          ctx.font = '800 12px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText('Mặt Trời đang bay ~230 km/s quanh Ngân Hà ➔', sunAhead.sx, sunAhead.sy - 14);
+        }
+
+        // 5. Vẽ các dải lò xo xoắn ốc 3D có chiều sâu (gần to sáng, xa nhỏ mờ)
+        PLANETS.forEach((planet, i) => {
+          const trail = hx.trails[i];
+          if (trail.length < 3) return;
+          for (let k = 1; k < trail.length; k++) {
+            const p0 = project(trail[k - 1].x, trail[k - 1].y, trail[k - 1].z);
+            const p1 = project(trail[k].x, trail[k].y, trail[k].z);
+            if (!p0 || !p1) continue;
+            const prog = k / trail.length; // 0 (đuôi xa) -> 1 (gần hành tinh)
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.strokeStyle = planet.trailColor;
+            ctx.globalAlpha = Math.max(0.06, prog * Math.min(0.92, p1.scale * 0.85));
+            ctx.lineWidth = Math.max(0.8, (i >= 4 ? 3.2 : 2.2) * prog * p1.scale);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        });
+
+        // 6. Sắp xếp Mặt Trời và các hành tinh theo chiều sâu Z
+        const renderables = [];
+        if (sunHead) {
+          renderables.push({ kind: 'sun', proj: sunHead });
+        }
+        PLANETS.forEach((p, i) => {
+          const orbitR = 30 + i * 25;
+          const ang = state.planetAngles[i] * 1.45;
+          const planetZ = sunHeadZ - 14 - i * 4.5;
+          const proj = project(Math.cos(ang) * orbitR, Math.sin(ang) * orbitR, planetZ);
+          if (proj) renderables.push({ kind: 'planet', planet: p, proj });
+        });
+
+        renderables.sort((a, b) => b.proj.depth - a.proj.depth);
+
+        renderables.forEach(item => {
+          if (item.kind === 'sun') {
+            const sr = Math.max(15, 25 * item.proj.scale);
+            drawSun(ctx, item.proj.sx, item.proj.sy, sr, state.simTime);
+          } else {
+            const pr = Math.max(4, item.planet.radius * 0.72 * item.proj.scale);
+            drawPlanetBody(ctx, item.planet.id, item.proj.sx, item.proj.sy, pr, state.simTime);
+            if (state.showLabels) {
+              ctx.font = '700 11px Nunito, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillStyle = '#e2e8f0';
+              ctx.fillText(item.planet.name, item.proj.sx, item.proj.sy + pr + 13);
+            }
+          }
+        });
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         7. CẬP NHẬT & VẼ CHẾ ĐỘ 2: PHÒNG THÍ NGHIỆM NHẬT - NGUYỆT THỰC
+         ===================================================================== */
+      function normalizeAngle(a) {
+        let res = a % (Math.PI * 2);
+        if (res < 0) res += Math.PI * 2;
+        return res;
+      }
+
+      function shortestAngleDiff(from, to) {
+        let diff = (to - from + Math.PI) % (Math.PI * 2) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return diff;
+      }
+
+      function updateAndDrawMode2(dt) {
+        const m2 = state.m2;
+
+        if (m2.targetMoonAngle !== null && m2.dragging !== 'moon') {
+          const diff = shortestAngleDiff(m2.moonAngle, m2.targetMoonAngle);
+          if (Math.abs(diff) < 0.01) {
+            m2.moonAngle = m2.targetMoonAngle;
+            m2.targetMoonAngle = null;
+          } else {
+            m2.moonAngle += diff * Math.min(1, dt * 6);
+          }
+        } else if (m2.autoSpin && !state.paused && m2.dragging !== 'moon') {
+          m2.moonAngle += 0.55 * dt * state.speed;
+        }
+
+        if (!state.paused && m2.dragging !== 'earth') {
+          m2.earthSpin += 0.55 * dt * state.speed;
+        }
+
+        const sunR = Math.min(W, H) * 0.16;
+        const sunX = -sunR * 0.45 + Math.min(60, W * 0.06);
+        const cy = H * 0.56;
+        const earthX = W * 0.52;
+        const earthR = Math.max(36, Math.min(58, Math.min(W, H) * 0.085));
+        const moonOrbitR = Math.max(105, Math.min(175, Math.min(W * 0.27, H * 0.26)));
+        const moonR = Math.max(14, earthR * 0.36);
+
+        const moonX = earthX + Math.cos(m2.moonAngle) * moonOrbitR;
+        const moonY = cy + Math.sin(m2.moonAngle) * moonOrbitR;
+
+        m2.earthPos = { x: earthX, y: cy, r: earthR };
+        m2.moonOrbitR = moonOrbitR;
+        m2.moonPos = { x: moonX, y: moonY, r: moonR };
+
+        // Kiểm tra thẳng hàng Nhật thực (PI) và Nguyệt thực (0)
+        const distSolar = Math.abs(shortestAngleDiff(m2.moonAngle, Math.PI));
+        const distLunar = Math.abs(shortestAngleDiff(m2.moonAngle, 0));
+        const solarStrength = Math.max(0, 1 - distSolar / 0.22);
+        const lunarStrength = Math.max(0, 1 - distLunar / 0.24);
+
+        let curEclipse = 'none';
+        if (solarStrength > 0.45) curEclipse = 'solar';
+        else if (lunarStrength > 0.45) curEclipse = 'lunar';
+
+        if (curEclipse !== 'none' && m2.lastEclipseState !== curEclipse) {
+          sound.playTing();
+        }
+        m2.lastEclipseState = curEclipse;
+
+        ctx.save();
+
+        // 1. Luồng ánh sáng Mặt Trời từ bên trái
+        const rayGrad = ctx.createLinearGradient(sunX, cy, W, cy);
+        rayGrad.addColorStop(0, 'rgba(253, 224, 71, 0.25)');
+        rayGrad.addColorStop(0.55, 'rgba(253, 224, 71, 0.06)');
+        rayGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.fillRect(sunX, cy - moonOrbitR * 1.25, W - sunX, moonOrbitR * 2.5);
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8, 8]);
+        for (let i = -3; i <= 3; i++) {
+          const ry = cy + i * (earthR * 0.72);
+          ctx.beginPath();
+          ctx.moveTo(sunX + sunR * 0.8, ry);
+          ctx.lineTo(earthX - earthR - 6, ry);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Vẽ Mặt Trời bên trái
+        drawSun(ctx, sunX, cy, sunR, state.simTime);
+
+        // 2. Vùng bóng tối hình nón phía sau Trái Đất (gây Nguyệt thực)
+        const shadowLen = moonOrbitR * 1.9;
+        const earthShadowGrad = ctx.createLinearGradient(earthX, cy, earthX + shadowLen, cy);
+        earthShadowGrad.addColorStop(0, 'rgba(2, 6, 23, 0.88)');
+        earthShadowGrad.addColorStop(0.75, 'rgba(15, 23, 42, 0.62)');
+        earthShadowGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = earthShadowGrad;
+        ctx.beginPath();
+        ctx.moveTo(earthX, cy - earthR);
+        ctx.lineTo(earthX + shadowLen, cy - earthR * 0.42);
+        ctx.lineTo(earthX + shadowLen, cy + earthR * 0.42);
+        ctx.lineTo(earthX, cy + earthR);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Quỹ đạo Mặt Trăng
+        ctx.beginPath();
+        ctx.arc(earthX, cy, moonOrbitR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(148, 185, 255, 0.34)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 4. Vùng bóng tối phía sau Mặt Trăng (gây Nhật thực khi đổ lên Trái Đất)
+        const moonShadowLen = moonOrbitR * 1.35;
+        const moonShadowGrad = ctx.createLinearGradient(moonX, moonY, moonX + moonShadowLen, moonY);
+        moonShadowGrad.addColorStop(0, 'rgba(2, 6, 23, 0.85)');
+        moonShadowGrad.addColorStop(0.8, 'rgba(2, 6, 23, 0.32)');
+        moonShadowGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = moonShadowGrad;
+        ctx.beginPath();
+        ctx.moveTo(moonX, moonY - moonR);
+        ctx.lineTo(moonX + moonShadowLen, moonY - moonR * 0.25);
+        ctx.lineTo(moonX + moonShadowLen, moonY + moonR * 0.25);
+        ctx.lineTo(moonX, moonY + moonR);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Vẽ Trái Đất + nửa tối Ban Đêm + chấm bóng Nhật thực
+        drawPlanetBody(ctx, 'earth', earthX, cy, earthR, state.simTime, {
+          spin: m2.earthSpin,
+          noShade: true,
+          atmosphere: true
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(earthX, cy, earthR, -Math.PI / 2, Math.PI / 2);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fill();
+        ctx.restore();
+
+        if (solarStrength > 0.1) {
+          const spotY = cy + (moonY - cy) * 0.85;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(earthX, cy, earthR, 0, Math.PI * 2);
+          ctx.clip();
+          const umbra = ctx.createRadialGradient(earthX - earthR * 0.78, spotY, 2, earthX - earthR * 0.78, spotY, moonR * 1.15);
+          umbra.addColorStop(0, `rgba(2, 6, 23, ${(0.92 * solarStrength).toFixed(2)})`);
+          umbra.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          ctx.fillStyle = umbra;
+          ctx.beginPath();
+          ctx.arc(earthX - earthR * 0.78, spotY, moonR * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Ngôi nhà nhỏ trên Trái Đất để thấy Ngày & Đêm
+        const houseAng = m2.earthSpin;
+        const hx = earthX + Math.cos(houseAng) * (earthR + 8);
+        const hy = cy + Math.sin(houseAng) * (earthR + 8);
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(houseAng + Math.PI / 2);
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🏠', 0, 0);
+        ctx.restore();
+
+        const isHouseDay = Math.cos(houseAng) < 0;
+        const badge = document.getElementById('eclipseHouseBadge');
+        if (badge) {
+          badge.textContent = isHouseDay ? '☀️ Ban ngày' : '🌙 Ban đêm';
+          badge.className = isHouseDay
+            ? 'text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200'
+            : 'text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-400/25 text-indigo-200';
+        }
+
+        // 6. Vẽ Mặt Trăng (đỏ đồng khi đi vào bóng Trái Đất) + vòng gợi ý kéo
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR + 8 + Math.sin(state.simTime * 4) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        drawMoonBody(ctx, moonX, moonY, moonR, { bloodAmount: lunarStrength });
+        // Nửa tối của Mặt Trăng (phía xa Mặt Trời)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, -Math.PI / 2, Math.PI / 2);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fill();
+        ctx.restore();
+
+        if (state.showLabels) {
+          ctx.font = '800 12px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillText('Trái Đất', earthX, cy + earthR + 24);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillText('Mặt Trăng (Kéo tôi!)', moonX, moonY - moonR - 14);
+        }
+
+        ctx.restore();
+
+        // Cập nhật cửa sổ PiP góc nhìn từ Trái Đất
+        drawEclipsePip(m2.moonAngle, solarStrength, lunarStrength);
+      }
+
+      function drawEclipsePip(moonAngle, solarStrength, lunarStrength) {
+        const pip = document.getElementById('eclipsePipCanvas');
+        const pCtx = pip.getContext('2d');
+        const rect = pip.getBoundingClientRect();
+        if (rect.width === 0) return;
+
+        if (pip.width !== Math.round(rect.width * dpr) || pip.height !== Math.round(rect.height * dpr)) {
+          pip.width = Math.round(rect.width * dpr);
+          pip.height = Math.round(rect.height * dpr);
+        }
+
+        const pw = rect.width;
+        const ph = rect.height;
+        const cx = pw * 0.5;
+        const cy = ph * 0.5;
+        const r = Math.min(pw, ph) * 0.31;
+
+        pCtx.save();
+        pCtx.scale(dpr, dpr);
+        pCtx.fillStyle = '#030612';
+        pCtx.fillRect(0, 0, pw, ph);
+
+        const titleEl = document.getElementById('eclipsePipTitle');
+        const descEl = document.getElementById('eclipsePipDesc');
+
+        if (solarStrength > 0.2) {
+          // Cảnh Nhật thực: Mặt Trăng trượt qua che Mặt Trời
+          const offset = shortestAngleDiff(moonAngle, Math.PI) * 180;
+          if (solarStrength > 0.65) {
+            const corona = pCtx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 2.1);
+            corona.addColorStop(0, 'rgba(255, 250, 220, 0.9)');
+            corona.addColorStop(0.4, 'rgba(251, 191, 36, 0.35)');
+            corona.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            pCtx.fillStyle = corona;
+            pCtx.beginPath();
+            pCtx.arc(cx, cy, r * 2.1, 0, Math.PI * 2);
+            pCtx.fill();
+          }
+          drawSun(pCtx, cx, cy, r, state.simTime);
+          pCtx.fillStyle = '#050814';
+          pCtx.beginPath();
+          pCtx.arc(cx + offset, cy, r * 1.02, 0, Math.PI * 2);
+          pCtx.fill();
+
+          titleEl.textContent = solarStrength > 0.7 ? '🌑 Nhật thực toàn phần!' : '🌗 Nhật thực một phần!';
+          descEl.textContent = 'Mặt Trăng nằm giữa và che khuất ánh sáng Mặt Trời chiếu xuống Trái Đất.';
+        } else if (lunarStrength > 0.2) {
+          // Cảnh Nguyệt thực: Trăng máu đỏ đồng
+          drawMoonBody(pCtx, cx, cy, r, { bloodAmount: lunarStrength });
+          titleEl.textContent = lunarStrength > 0.7 ? '🔴 Nguyệt thực (Trăng Máu)!' : '🌕 Nguyệt thực một phần!';
+          descEl.textContent = 'Trái Đất chắn ánh sáng Mặt Trời, Mặt Trăng chìm vào bóng tối và hóa đỏ đồng.';
+        } else {
+          // Pha Mặt Trăng bình thường
+          const norm = normalizeAngle(moonAngle);
+          drawMoonBody(pCtx, cx, cy, r);
+          const illum = (1 + Math.cos(norm)) * 0.5; // 1 = Trăng tròn (0), 0 = Không trăng (PI)
+          pCtx.save();
+          pCtx.beginPath();
+          pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          pCtx.clip();
+          pCtx.fillStyle = 'rgba(3, 6, 18, 0.88)';
+          const shiftX = (illum - 0.5) * r * 2.6;
+          pCtx.beginPath();
+          pCtx.arc(cx + shiftX, cy, r * 1.05, 0, Math.PI * 2);
+          pCtx.fill();
+          pCtx.restore();
+
+          if (illum > 0.85) {
+            titleEl.textContent = '🌕 Trăng tròn';
+            descEl.textContent = 'Mặt Trời chiếu sáng trọn vẹn mặt Mặt Trăng hướng về Trái Đất.';
+          } else if (illum < 0.15) {
+            titleEl.textContent = '🌑 Trăng non (Không trăng)';
+            descEl.textContent = 'Mặt Trăng gần thẳng hàng Mặt Trời — kéo thêm chút nữa để tạo Nhật thực!';
+          } else {
+            titleEl.textContent = illum > 0.5 ? '🌔 Trăng khuyết lớn' : '🌒 Trăng lưỡi liềm';
+            descEl.textContent = 'Kéo Mặt Trăng sang trái tạo Nhật thực, sang phải tạo Nguyệt thực!';
+          }
+        }
+
+        pCtx.restore();
+      }
+
+      /* =====================================================================
+         8. CẬP NHẬT & VẼ CHẾ ĐỘ 3: KHÁM PHÁ 4 MÙA (TRỤC NGHIÊNG 23,5°)
+         ===================================================================== */
+      function updateAndDrawMode3(dt) {
+        const m3 = state.m3;
+
+        if (m3.targetAngle !== null && !m3.draggingEarth) {
+          const diff = shortestAngleDiff(m3.earthAngle, m3.targetAngle);
+          if (Math.abs(diff) < 0.01) {
+            m3.earthAngle = m3.targetAngle;
+            m3.targetAngle = null;
+          } else {
+            m3.earthAngle += diff * Math.min(1, dt * 5.5);
+          }
+        } else if (m3.autoOrbit && !state.paused && !m3.draggingEarth) {
+          m3.earthAngle -= 0.45 * dt * state.speed;
+        }
+
+        const cx = W * 0.48;
+        const cy = H * 0.56;
+        const rx = Math.max(130, Math.min(255, W * 0.3));
+        const ry = Math.max(90, Math.min(165, H * 0.23));
+        const earthR = Math.max(24, Math.min(34, Math.min(W, H) * 0.05));
+
+        const ex = cx + Math.cos(m3.earthAngle) * rx;
+        const ey = cy + Math.sin(m3.earthAngle) * ry;
+
+        m3.sunPos = { x: cx, y: cy };
+        m3.orbitRx = rx;
+        m3.orbitRy = ry;
+        m3.earthPos = { x: ex, y: ey, r: earthR };
+
+        ctx.save();
+
+        // Quỹ đạo elip quanh Mặt Trời
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(148, 185, 255, 0.34)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Nhãn 4 điểm mùa trên quỹ đạo
+        const seasonMarks = [
+          { ang: Math.PI, label: '☀️ Mùa Hạ', color: '#fde047' },
+          { ang: Math.PI * 0.5, label: '🍁 Mùa Thu', color: '#fb923c' },
+          { ang: 0, label: '❄️ Mùa Đông', color: '#7dd3fc' },
+          { ang: Math.PI * 1.5, label: '🌸 Mùa Xuân', color: '#f9a8d4' }
+        ];
+        ctx.font = '800 12px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        seasonMarks.forEach(mk => {
+          const mx = cx + Math.cos(mk.ang) * (rx + 42);
+          const my = cy + Math.sin(mk.ang) * (ry + 28);
+          ctx.fillStyle = mk.color;
+          ctx.fillText(mk.label, mx, my);
+        });
+
+        // Tia sáng chiếu từ Mặt Trời tới Trái Đất
+        const angToEarth = Math.atan2(ey - cy, ex - cx);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+        ctx.lineWidth = 2;
+        for (let i = -1; i <= 1; i++) {
+          const perpX = -Math.sin(angToEarth) * i * (earthR * 0.55);
+          const perpY = Math.cos(angToEarth) * i * (earthR * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angToEarth) * 42 + perpX * 0.5, cy + Math.sin(angToEarth) * 42 + perpY * 0.5);
+          ctx.lineTo(ex - Math.cos(angToEarth) * (earthR + 4) + perpX, ey - Math.sin(angToEarth) * (earthR + 4) + perpY);
+          ctx.stroke();
+        }
+
+        // Vẽ Mặt Trời ở trung tâm
+        drawSun(ctx, cx, cy, Math.max(28, Math.min(44, Math.min(W, H) * 0.065)), state.simTime);
+
+        // Vẽ Trái Đất với trục quay nghiêng cố định 23.5° sang phải
+        const tilt = (23.5 * Math.PI) / 180;
+        ctx.save();
+        ctx.translate(ex, ey);
+
+        // Vòng gợi ý kéo
+        ctx.beginPath();
+        ctx.arc(0, 0, earthR + 10 + Math.sin(state.simTime * 4) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Quả cầu Trái Đất
+        drawPlanetBody(ctx, 'earth', 0, 0, earthR, state.simTime, { atmosphere: true });
+
+        // Trục nghiêng 23.5° cố định hướng
+        ctx.rotate(tilt);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -earthR * 1.55);
+        ctx.lineTo(0, earthR * 1.55);
+        ctx.stroke();
+
+        // Nhãn cực Bắc (B) và cực Nam (N)
+        ctx.font = '900 11px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('B (23,5°)', 0, -earthR * 1.68);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('N', 0, earthR * 1.82);
+
+        // Đường xích đạo & chấm đánh dấu Việt Nam ở Bắc Bán Cầu
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(-earthR, 0);
+        ctx.lineTo(earthR, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, -earthR * 0.42, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+
+        // Xác định mùa hiện tại ở Bắc Bán Cầu dựa trên góc quỹ đạo
+        const norm = normalizeAngle(m3.earthAngle);
+        let seasonKey = 'summer';
+        if (norm >= Math.PI * 0.75 && norm < Math.PI * 1.25) seasonKey = 'summer';
+        else if (norm >= Math.PI * 0.25 && norm < Math.PI * 0.75) seasonKey = 'autumn';
+        else if (norm >= Math.PI * 1.25 && norm < Math.PI * 1.75) seasonKey = 'spring';
+        else seasonKey = 'winter';
+
+        drawSeasonPip(seasonKey, dt);
+      }
+
+      function drawSeasonPip(seasonKey, dt) {
+        const meta = {
+          spring: {
+            title: '🌸 Mùa Xuân (Ấm áp)',
+            desc: 'Ánh sáng Mặt Trời chiếu đều, cây cối đâm chồi nảy lộc nở hoa rực rỡ!',
+            south: 'Nam Bán Cầu: Thu',
+            skyTop: '#38bdf8',
+            skyBot: '#fce7f3',
+            ground: '#4ade80'
+          },
+          summer: {
+            title: '☀️ Mùa Hạ (Nắng rực rỡ)',
+            desc: 'Trục nghiêng 23,5° hướng Bắc Bán Cầu về phía Mặt Trời nên tia nắng chiếu thẳng và nóng nhất!',
+            south: 'Nam Bán Cầu: Đông',
+            skyTop: '#0284c7',
+            skyBot: '#fef08a',
+            ground: '#16a34a'
+          },
+          autumn: {
+            title: '🍁 Mùa Thu (Mát mẻ)',
+            desc: 'Ánh sáng dịu dần khi Trái Đất dịch chuyển, lá cây chuyển vàng cam rơi nhẹ.',
+            south: 'Nam Bán Cầu: Xuân',
+            skyTop: '#0369a1',
+            skyBot: '#fed7aa',
+            ground: '#d97706'
+          },
+          winter: {
+            title: '❄️ Mùa Đông (Lạnh giá)',
+            desc: 'Bắc Bán Cầu nghiêng ra xa Mặt Trời nên tia sáng chiếu xiên, trời lạnh và có tuyết rơi!',
+            south: 'Nam Bán Cầu: Hạ',
+            skyTop: '#1e3a8a',
+            skyBot: '#cbd5e1',
+            ground: '#e2e8f0'
+          }
+        }[seasonKey];
+
+        document.getElementById('seasonPipTitle').textContent = meta.title;
+        document.getElementById('seasonPipDesc').textContent = meta.desc;
+        document.getElementById('seasonSouthBadge').textContent = meta.south;
+
+        const pip = document.getElementById('seasonPipCanvas');
+        const pCtx = pip.getContext('2d');
+        const rect = pip.getBoundingClientRect();
+        if (rect.width === 0) return;
+
+        if (pip.width !== Math.round(rect.width * dpr) || pip.height !== Math.round(rect.height * dpr)) {
+          pip.width = Math.round(rect.width * dpr);
+          pip.height = Math.round(rect.height * dpr);
+        }
+
+        const pw = rect.width;
+        const ph = rect.height;
+        pCtx.save();
+        pCtx.scale(dpr, dpr);
+
+        const sky = pCtx.createLinearGradient(0, 0, 0, ph);
+        sky.addColorStop(0, meta.skyTop);
+        sky.addColorStop(1, meta.skyBot);
+        pCtx.fillStyle = sky;
+        pCtx.fillRect(0, 0, pw, ph);
+
+        // Mặt Trời trên bầu trời thời tiết
+        const sunY = seasonKey === 'summer' ? ph * 0.24 : seasonKey === 'winter' ? ph * 0.48 : ph * 0.32;
+        pCtx.fillStyle = seasonKey === 'winter' ? '#fef9c3' : '#fde047';
+        pCtx.beginPath();
+        pCtx.arc(pw * 0.8, sunY, seasonKey === 'summer' ? 16 : 12, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // Đồi cỏ / tuyết
+        pCtx.fillStyle = meta.ground;
+        pCtx.beginPath();
+        pCtx.ellipse(pw * 0.5, ph * 1.05, pw * 0.72, ph * 0.42, 0, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // Cây nhỏ thay đổi theo mùa
+        const tx = pw * 0.3;
+        const ty = ph * 0.76;
+        pCtx.fillStyle = '#78350f';
+        pCtx.fillRect(tx - 4, ty - 20, 8, 22);
+        pCtx.fillStyle = seasonKey === 'spring' ? '#f472b6'
+          : seasonKey === 'summer' ? '#15803d'
+          : seasonKey === 'autumn' ? '#ea580c'
+          : '#f8fafc';
+        pCtx.beginPath();
+        pCtx.arc(tx, ty - 28, 16, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // Hạt thời tiết bay (cánh hoa / lá vàng / bông tuyết)
+        state.m3.weatherParticles.forEach(pt => {
+          if (!state.paused) {
+            pt.x = (pt.x + pt.vx * dt + 1) % 1;
+            pt.y = (pt.y + pt.vy * dt) % 1;
+          }
+          if (seasonKey === 'summer') return;
+          pCtx.fillStyle = seasonKey === 'spring' ? '#fbcfe8'
+            : seasonKey === 'autumn' ? '#f97316'
+            : '#ffffff';
+          pCtx.beginPath();
+          pCtx.arc(pt.x * pw, pt.y * ph, pt.size * 0.7, 0, Math.PI * 2);
+          pCtx.fill();
+        });
+
+        pCtx.restore();
+      }
+
+      /* =====================================================================
+         9. CẬP NHẬT & VẼ CHẾ ĐỘ 4: ĐUA TIA SÁNG (ÁNH SÁNG ĐẾN TRÁI ĐẤT)
+         ===================================================================== */
+      function resetMode4() {
+        state.m4.running = false;
+        state.m4.finished = false;
+        state.m4.elapsedSec = 0;
+        state.m4.camX = 0;
+        state.m4.manualPan = false;
+        state.m4.hitFlags = PLANETS.map(() => false);
+        state.m4.flashes = PLANETS.map(() => 0);
+        document.getElementById('lightClock').textContent = '00 phút 00 giây';
+        document.getElementById('lightToast').classList.add('hidden');
+      }
+
+      function formatLightClock(sec) {
+        const total = Math.floor(sec);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return h > 0 ? `${h} giờ ${pad(m)} phút` : `${pad(m)} phút ${pad(s)} giây`;
+      }
+
+      function updateAndDrawMode4(dt) {
+        const m4 = state.m4;
+        const auPx = m4.auPx;
+        const secPerAU = 500; // Ánh sáng đi 1 AU (đến Trái Đất) hết ~500 giây (8 phút 20 giây)
+
+        if (m4.running && !state.paused) {
+          const rate = (m4.warp ? 620 : 85) * state.speed;
+          m4.elapsedSec += rate * dt;
+          if (m4.elapsedSec >= 15400) {
+            m4.elapsedSec = 15400;
+            m4.running = false;
+            m4.finished = true;
+          }
+          document.getElementById('lightClock').textContent = formatLightClock(m4.elapsedSec);
+        }
+
+        const lightAU = m4.elapsedSec / secPerAU;
+        const sunBaseX = 95;
+        const lightWorldX = lightAU * auPx;
+
+        // Camera tự động bám theo đầu tia sáng trừ khi trẻ tự vuốt
+        if (m4.running && !m4.manualPan) {
+          const desiredCam = Math.max(0, lightWorldX - W * 0.55);
+          m4.camX += (desiredCam - m4.camX) * Math.min(1, dt * 6);
+        }
+
+        const sunX = sunBaseX - m4.camX;
+        const cy = H * 0.55;
+
+        // Kiểm tra tia sáng vừa chạm tới hành tinh nào
+        PLANETS.forEach((p, idx) => {
+          if (m4.flashes[idx] > 0) m4.flashes[idx] = Math.max(0, m4.flashes[idx] - dt * 1.4);
+          if (!m4.hitFlags[idx] && m4.elapsedSec >= p.lightTimeSec) {
+            m4.hitFlags[idx] = true;
+            m4.flashes[idx] = 1.0;
+            sound.playChime(idx);
+            const toast = document.getElementById('lightToast');
+            const toastText = document.getElementById('lightToastText');
+            toast.classList.remove('hidden');
+            toastText.textContent = p.id === 'earth'
+              ? `🌍 Tia sáng vừa đến Trái Đất sau ${p.lightLabel}! Ánh nắng ta thấy đã xuất phát từ Mặt Trời hơn 8 phút trước!`
+              : `⚡ Tia sáng vừa chạm tới ${p.name} (${p.au} AU) sau ${p.lightLabel}!`;
+          }
+        });
+
+        ctx.save();
+
+        // Đường ray tia sáng
+        ctx.strokeStyle = 'rgba(148, 185, 255, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sunX, cy);
+        ctx.lineTo(sunX + 31 * auPx, cy);
+        ctx.stroke();
+
+        // Vẽ Mặt Trời ở điểm xuất phát
+        if (sunX > -120 && sunX < W + 120) {
+          drawSun(ctx, sunX, cy, 44, state.simTime);
+          ctx.font = '800 13px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde047';
+          ctx.fillText('Mặt Trời (0s)', sunX, cy + 64);
+        }
+
+        // Vẽ 8 hành tinh theo khoảng cách AU thật
+        PLANETS.forEach((p, idx) => {
+          const px = sunX + p.au * auPx;
+          if (px < -100 || px > W + 100) return;
+
+          const pr = Math.max(9, p.radius * 1.15);
+          if (m4.flashes[idx] > 0) {
+            ctx.beginPath();
+            ctx.arc(px, cy, pr + (1 - m4.flashes[idx]) * 48, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(253, 224, 71, ${m4.flashes[idx].toFixed(2)})`;
+            ctx.lineWidth = 4 * m4.flashes[idx];
+            ctx.stroke();
+          }
+
+          drawPlanetBody(ctx, p.id, px, cy, pr, state.simTime);
+
+          ctx.textAlign = 'center';
+          ctx.font = '800 13px Nunito, sans-serif';
+          ctx.fillStyle = m4.hitFlags[idx] ? '#fde047' : '#e2e8f0';
+          ctx.fillText(p.name, px, cy - pr - 16);
+
+          ctx.font = '700 11px Nunito, sans-serif';
+          ctx.fillStyle = m4.hitFlags[idx] ? '#6ee7b7' : '#94a3b8';
+          ctx.fillText(p.lightLabel, px, cy + pr + 18);
+        });
+
+        // Vẽ chùm tia sáng đang phóng đi
+        if (m4.elapsedSec > 0) {
+          const tipX = sunX + lightWorldX;
+          const beamGrad = ctx.createLinearGradient(sunX, cy, tipX, cy);
+          beamGrad.addColorStop(0, 'rgba(251, 146, 60, 0.25)');
+          beamGrad.addColorStop(0.75, 'rgba(253, 224, 71, 0.85)');
+          beamGrad.addColorStop(1, '#ffffff');
+          ctx.strokeStyle = beamGrad;
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(Math.max(-40, sunX), cy);
+          ctx.lineTo(tipX, cy);
+          ctx.stroke();
+
+          // Đầu photon phát sáng rực rỡ
+          const glow = ctx.createRadialGradient(tipX, cy, 2, tipX, cy, 28);
+          glow.addColorStop(0, '#ffffff');
+          glow.addColorStop(0.4, 'rgba(253, 224, 71, 0.9)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(tipX, cy, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         10. CẬP NHẬT & VẼ CHẾ ĐỘ 5: SAO CHỔI & MƯA SAO BĂNG
+         ===================================================================== */
+      function spawnSampleComet() {
+        const sun = state.m5.sunPos;
+        const startX = sun.x - Math.min(W * 0.34, 280);
+        const startY = sun.y - Math.min(H * 0.24, 155);
+        state.m5.comets.push({
+          x: startX,
+          y: startY,
+          vx: 138,
+          vy: 42,
+          trail: []
+        });
+        sound.playCometWhoosh();
+      }
+
+      function spawnSingleMeteor(x, y) {
+        const m5 = state.m5;
+        const target = Math.hypot(x - m5.moonPos.x, y - m5.moonPos.y) < Math.hypot(x - m5.earthPos.x, y - m5.earthPos.y)
+          ? m5.moonPos
+          : m5.earthPos;
+        const ang = Math.atan2(target.y - y, target.x - x) + (Math.random() - 0.5) * 0.16;
+        const spd = 250 + Math.random() * 90;
+        m5.meteors.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 3 + Math.random() * 2.5,
+          burning: false,
+          life: 1
+        });
+      }
+
+      function spawnMeteorShower() {
+        const m5 = state.m5;
+        for (let i = 0; i < 8; i++) {
+          const sx = Math.random() * W;
+          const sy = 90 + Math.random() * 80;
+          const target = i % 3 === 0 ? m5.moonPos : m5.earthPos;
+          const ang = Math.atan2(target.y - sy, target.x - sx) + (Math.random() - 0.5) * 0.22;
+          const spd = 230 + Math.random() * 110;
+          m5.meteors.push({
+            x: sx,
+            y: sy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 2.8 + Math.random() * 2.2,
+            burning: false,
+            life: 1
+          });
+        }
+        sound.playMeteorCrackle();
+      }
+
+      function updateAndDrawMode5(dt) {
+        const m5 = state.m5;
+        const moveDt = state.paused ? 0 : dt * state.speed;
+
+        if (m5.tool === 'comet') {
+          const sunX = W * 0.5;
+          const sunY = H * 0.56;
+          const m5Scale = (Math.min(W, H) * 0.44) / 435;
+          const sunR = Math.max(18, Math.min(32, 34 * m5Scale));
+          m5.sunPos = { x: sunX, y: sunY, r: sunR };
+
+          if (!state.paused) {
+            for (let i = 0; i < PLANETS.length; i++) {
+              state.planetAngles[i] += PLANETS[i].orbitSpeed * dt * state.speed * 0.45;
+            }
+            m5.m5MoonAngle += 3.0 * dt * state.speed;
+          }
+
+          ctx.save();
+
+          // Quỹ đạo các hành tinh
+          if (state.showLabels) {
+            PLANETS.forEach(p => {
+              ctx.beginPath();
+              ctx.arc(sunX, sunY, p.easyOrbit * m5Scale, 0, Math.PI * 2);
+              ctx.strokeStyle = 'rgba(148, 185, 255, 0.16)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            });
+          }
+
+          // Vành đai tiểu hành tinh giữa Sao Hỏa & Sao Mộc
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+          state.asteroids.forEach(a => {
+            if (!state.paused) a.angle += a.speed * dt * state.speed * 0.25;
+            const rr = a.radiusFactor * m5Scale;
+            ctx.beginPath();
+            ctx.arc(sunX + Math.cos(a.angle) * rr, sunY + Math.sin(a.angle) * rr, Math.max(0.8, a.size * m5Scale * 0.75), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Vẽ Mặt Trời trung tâm
+          drawSun(ctx, sunX, sunY, sunR, state.simTime);
+
+          // Vẽ 8 hành tinh + Mặt Trăng quanh Trái Đất
+          PLANETS.forEach((p, idx) => {
+            const ang = state.planetAngles[idx];
+            const px = sunX + Math.cos(ang) * p.easyOrbit * m5Scale;
+            const py = sunY + Math.sin(ang) * p.easyOrbit * m5Scale;
+            const pr = Math.max(4, p.radius * m5Scale);
+
+            drawPlanetBody(ctx, p.id, px, py, pr, state.simTime);
+
+            if (p.id === 'earth') {
+              const mOrbit = Math.max(13, pr * 2.1);
+              const mx = px + Math.cos(m5.m5MoonAngle) * mOrbit;
+              const my = py + Math.sin(m5.m5MoonAngle) * mOrbit;
+              drawMoonBody(ctx, mx, my, Math.max(2.5, pr * 0.32));
+            }
+
+            if (state.showLabels) {
+              ctx.font = '700 11px Nunito, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+              ctx.fillText(p.name, px, py + pr + 13);
+            }
+          });
+
+          // Cập nhật & vẽ các Sao Chổi (hấp dẫn + đuôi luôn hướng ngược Mặt Trời)
+          const G = 4600000;
+          for (let i = m5.comets.length - 1; i >= 0; i--) {
+            const cm = m5.comets[i];
+            const dx = sunX - cm.x;
+            const dy = sunY - cm.y;
+            const distSq = Math.max(1800, dx * dx + dy * dy);
+            const dist = Math.sqrt(distSq);
+
+            if (moveDt > 0) {
+              const accel = G / distSq;
+              cm.vx += (dx / dist) * accel * moveDt;
+              cm.vy += (dy / dist) * accel * moveDt;
+              cm.x += cm.vx * moveDt;
+              cm.y += cm.vy * moveDt;
+              cm.trail.push({ x: cm.x, y: cm.y });
+              if (cm.trail.length > 55) cm.trail.shift();
+            }
+
+            // Xóa nếu bay quá xa hoặc rơi vào Mặt Trời
+            if (dist < sunR * 0.9 || dist > Math.max(W, H) * 1.8) {
+              m5.comets.splice(i, 1);
+              continue;
+            }
+
+            // Quỹ đạo mờ
+            if (cm.trail.length > 2) {
+              ctx.beginPath();
+              ctx.moveTo(cm.trail[0].x, cm.trail[0].y);
+              for (let k = 1; k < cm.trail.length; k++) ctx.lineTo(cm.trail[k].x, cm.trail[k].y);
+              ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+
+            // Đuôi sao chổi luôn hướng RA XA Mặt Trời (do Gió Mặt Trời thổi)
+            const awayAng = Math.atan2(cm.y - sunY, cm.x - sunX);
+            const heat = Math.max(0.15, Math.min(1, 260 / Math.max(60, dist)));
+            const tailLen = 35 + heat * 155;
+            const tailX = cm.x + Math.cos(awayAng) * tailLen;
+            const tailY = cm.y + Math.sin(awayAng) * tailLen;
+
+            const tailGrad = ctx.createLinearGradient(cm.x, cm.y, tailX, tailY);
+            tailGrad.addColorStop(0, `rgba(186, 230, 253, ${(0.85 * heat).toFixed(2)})`);
+            tailGrad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.45 * heat).toFixed(2)})`);
+            tailGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = tailGrad;
+            const perpX = -Math.sin(awayAng) * (5 + heat * 16);
+            const perpY = Math.cos(awayAng) * (5 + heat * 16);
+            ctx.beginPath();
+            ctx.moveTo(cm.x, cm.y);
+            ctx.lineTo(tailX + perpX, tailY + perpY);
+            ctx.lineTo(tailX - perpX, tailY - perpY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Nhân băng sao chổi
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath();
+            ctx.arc(cm.x, cm.y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Vẽ dây ná kéo-thả khi trẻ đang ngắm bắn Sao Chổi
+          if (m5.sling.active) {
+            const s = m5.sling;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(s.startX, s.startY);
+            ctx.lineTo(s.curX, s.curY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.arc(s.startX, s.startY, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        } else {
+          // Chế độ con Mưa Sao Băng: So sánh Khí quyển Trái Đất & Mặt Trăng không khí quyển
+          const earthX = W * 0.34;
+          const earthY = H * 0.6;
+          const earthR = Math.max(42, Math.min(64, Math.min(W, H) * 0.095));
+          const atmoR = earthR * 1.48;
+
+          const moonX = W * 0.68;
+          const moonY = H * 0.58;
+          const moonR = Math.max(28, earthR * 0.62);
+
+          m5.earthPos = { x: earthX, y: earthY, r: earthR };
+          m5.moonPos = { x: moonX, y: moonY, r: moonR };
+
+          ctx.save();
+
+          // Vẽ Trái Đất có lớp khiên khí quyển xanh
+          drawPlanetBody(ctx, 'earth', earthX, earthY, earthR, state.simTime, { atmosphere: true });
+          ctx.beginPath();
+          ctx.arc(earthX, earthY, atmoR, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Vẽ Mặt Trăng (không có khí quyển -> bị tạo hố thiên thạch)
+          drawMoonBody(ctx, moonX, moonY, moonR, { craters: m5.moonCraters });
+
+          ctx.font = '800 13px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText('🌍 Trái Đất (Có khí quyển bảo vệ)', earthX, earthY + atmoR + 22);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText('🌕 Mặt Trăng (Không có khí quyển)', moonX, moonY + moonR + 26);
+
+          // Cập nhật & vẽ các thiên thạch
+          for (let i = m5.meteors.length - 1; i >= 0; i--) {
+            const mt = m5.meteors[i];
+            if (moveDt > 0) {
+              mt.x += mt.vx * moveDt;
+              mt.y += mt.vy * moveDt;
+            }
+
+            const dEarth = Math.hypot(mt.x - earthX, mt.y - earthY);
+            const dMoon = Math.hypot(mt.x - moonX, mt.y - moonY);
+
+            // Chạm khí quyển Trái Đất -> bốc cháy thành Sao Băng rồi tan biến!
+            if (dEarth < atmoR) {
+              mt.burning = true;
+              mt.life -= moveDt * 2.6;
+              for (let k = 0; k < 2; k++) {
+                m5.sparks.push({
+                  x: mt.x,
+                  y: mt.y,
+                  vx: -mt.vx * 0.2 + (Math.random() - 0.5) * 60,
+                  vy: -mt.vy * 0.2 + (Math.random() - 0.5) * 60,
+                  life: 0.45,
+                  color: '#fde047'
+                });
+              }
+              if (mt.life <= 0 || dEarth < earthR + 4) {
+                sound.playMeteorCrackle();
+                m5.meteors.splice(i, 1);
+                continue;
+              }
+            }
+
+            // Đập trúng Mặt Trăng -> để lại hố thiên thạch mới!
+            if (dMoon < moonR) {
+              const ang = Math.atan2(mt.y - moonY, mt.x - moonX);
+              m5.moonCraters.push({ a: ang, d: Math.min(0.75, 0.35 + Math.random() * 0.4), r: 3.5 + Math.random() * 3 });
+              if (m5.moonCraters.length > 26) m5.moonCraters.shift();
+              for (let k = 0; k < 10; k++) {
+                const sa = Math.random() * Math.PI * 2;
+                m5.sparks.push({
+                  x: mt.x,
+                  y: mt.y,
+                  vx: Math.cos(sa) * (40 + Math.random() * 90),
+                  vy: Math.sin(sa) * (40 + Math.random() * 90),
+                  life: 0.5,
+                  color: '#f8fafc'
+                });
+              }
+              sound.playMoonImpact();
+              m5.meteors.splice(i, 1);
+              continue;
+            }
+
+            if (mt.x < -80 || mt.x > W + 80 || mt.y < -80 || mt.y > H + 80) {
+              m5.meteors.splice(i, 1);
+              continue;
+            }
+
+            // Vẽ vệt thiên thạch / sao băng
+            ctx.strokeStyle = mt.burning ? '#fde047' : 'rgba(203, 213, 225, 0.55)';
+            ctx.lineWidth = mt.burning ? 4 : 2;
+            ctx.beginPath();
+            ctx.moveTo(mt.x, mt.y);
+            ctx.lineTo(mt.x - mt.vx * 0.08, mt.y - mt.vy * 0.08);
+            ctx.stroke();
+
+            ctx.fillStyle = mt.burning ? '#ffffff' : '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Vẽ tia lửa va chạm / sao băng
+          for (let i = m5.sparks.length - 1; i >= 0; i--) {
+            const sp = m5.sparks[i];
+            if (moveDt > 0) {
+              sp.x += sp.vx * moveDt;
+              sp.y += sp.vy * moveDt;
+              sp.life -= moveDt;
+            }
+            if (sp.life <= 0) {
+              m5.sparks.splice(i, 1);
+              continue;
+            }
+            ctx.fillStyle = sp.color;
+            ctx.globalAlpha = Math.max(0, sp.life * 2);
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+      }
+
+      /* =====================================================================
+         10B. CẬP NHẬT & VẼ CHẾ ĐỘ 6: 24 GIỜ TỰ QUAY (NGÀY & ĐÊM)
+         ===================================================================== */
+      const M6_DAY_DATA = {
+        earth: {
+          id: 'earth',
+          name: 'Trái Đất',
+          hoursPerDay: 24,
+          speedMul: 1.0,
+          rule: '1 vòng tự quay = 24 giờ = 1 Ngày Đêm',
+          note: 'Trái Đất tự quay từ Tây sang Đông hết 24 giờ, tạo ra Ngày và Đêm luân phiên.'
+        },
+        jupiter: {
+          id: 'jupiter',
+          name: 'Sao Mộc',
+          hoursPerDay: 9.9,
+          speedMul: 2.42,
+          rule: 'Sao Mộc quay siêu nhanh: 1 ngày chỉ ~10 giờ!',
+          note: 'Dù to nhất Hệ Mặt Trời nhưng Sao Mộc tự quay vù vù chỉ gần 10 giờ đã hết 1 ngày!'
+        },
+        mars: {
+          id: 'mars',
+          name: 'Sao Hỏa',
+          hoursPerDay: 24.6,
+          speedMul: 0.97,
+          rule: 'Sao Hỏa gần giống Trái Đất: 1 ngày ~24,6 giờ',
+          note: 'Một ngày đêm trên Sao Hỏa dài 24 giờ 37 phút — gần bằng 1 ngày trên Trái Đất!'
+        },
+        venus: {
+          id: 'venus',
+          name: 'Sao Kim',
+          hoursPerDay: 5832,
+          speedMul: -0.18, // Quay ngược chiều & cực chậm!
+          rule: 'Sao Kim quay ngược chiều & siêu chậm (243 ngày Trái Đất)!',
+          note: 'Sao Kim quay từ Đông sang Tây (ngược chiều) và chậm đến mức 1 ngày còn dài hơn cả 1 năm của nó!'
+        }
+      };
+
+      function updateAndDrawMode6(dt) {
+        const m6 = state.m6;
+        const pData = M6_DAY_DATA[m6.comparePlanet] || M6_DAY_DATA.earth;
+
+        if (!state.paused && !m6.dragging) {
+          // 1 vòng 24 giờ ~ 12 giây ở tốc độ 1.0x (nhân theo tỷ lệ tốc độ quay của hành tinh đang so sánh)
+          const deltaHour = 2.0 * dt * state.speed * pData.speedMul;
+          m6.hour += deltaHour;
+          if (m6.hour >= 24) {
+            m6.hour -= 24;
+            m6.cycles += 1;
+            m6.flashAlpha = 1.0;
+            sound.playTing();
+          } else if (m6.hour < 0) {
+            m6.hour += 24;
+            m6.cycles += 1;
+            m6.flashAlpha = 1.0;
+            sound.playTing();
+          }
+          const slider = document.getElementById('rotHourSlider');
+          if (slider) slider.value = m6.hour.toFixed(2);
+        }
+
+        if (m6.flashAlpha > 0) {
+          m6.flashAlpha = Math.max(0, m6.flashAlpha - dt * 1.6);
+        }
+
+        const sunR = Math.min(W, H) * 0.17;
+        const sunX = -sunR * 0.4 + Math.min(68, W * 0.07);
+        const cy = H * 0.56;
+        const cx = W * 0.48;
+        const r = Math.max(66, Math.min(112, Math.min(W, H) * 0.16));
+        m6.planetPos = { x: cx, y: cy, r };
+
+        ctx.save();
+
+        // 1. Luồng ánh sáng Mặt Trời chiếu từ bên trái sang
+        const rayGrad = ctx.createLinearGradient(sunX, cy, cx + r * 1.4, cy);
+        rayGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
+        rayGrad.addColorStop(0.55, 'rgba(253, 224, 71, 0.08)');
+        rayGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.fillRect(sunX, cy - r * 1.6, cx + r * 1.5 - sunX, r * 3.2);
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 8]);
+        for (let i = -3; i <= 3; i++) {
+          const ry = cy + i * (r * 0.36);
+          ctx.beginPath();
+          ctx.moveTo(sunX + sunR * 0.75, ry);
+          ctx.lineTo(cx - r - 8, ry);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Vẽ Mặt Trời bên trái
+        drawSun(ctx, sunX, cy, sunR, state.simTime);
+
+        // Hiệu ứng vòng lóe sáng vàng khi hoàn thành tròn 1 vòng 24 giờ
+        if (m6.flashAlpha > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + (1 - m6.flashAlpha) * 65, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(253, 224, 71, ${m6.flashAlpha.toFixed(2)})`;
+          ctx.lineWidth = 5 * m6.flashAlpha;
+          ctx.stroke();
+        }
+
+        // 2. Tính góc quay của Ngôi nhà Việt Nam theo giờ (12:00 -> PI bên trái hướng Mặt Trời; 00:00 -> 0 bên phải)
+        // Quay ngược chiều kim đồng hồ (nhìn từ cực Bắc: Tây -> Đông): 06:00 trên (PI/2*3), 12:00 trái (PI), 18:00 dưới (PI/2), 00:00 phải (0)
+        const houseAng = -((m6.hour / 24) * Math.PI * 2);
+        const oppAng = houseAng + Math.PI;
+
+        // Vẽ Trái Đất (hoặc hành tinh đang so sánh) kích thước lớn
+        drawPlanetBody(ctx, pData.id, cx, cy, r, state.simTime, {
+          spin: -houseAng,
+          noShade: true,
+          atmosphere: pData.id === 'earth'
+        });
+
+        // 3. Phủ nửa tối Ban Đêm bên phải + đèn thành phố lấp lánh trên Trái Đất
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+        ctx.fill();
+
+        if (pData.id === 'earth') {
+          ctx.clip();
+          for (let i = 0; i < 24; i++) {
+            const a = ((i * 1.37 + houseAng) % (Math.PI * 2));
+            const dist = r * (0.28 + ((i * 29) % 58) / 100);
+            const lx = cx + Math.cos(a) * dist;
+            const ly = cy + Math.sin(a) * dist;
+            if (lx > cx + 6) {
+              const tw = 0.55 + 0.45 * Math.sin(state.simTime * 3 + i);
+              ctx.fillStyle = `rgba(253, 224, 71, ${tw.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(lx, ly, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+
+        // Đường ranh giới Ngày - Đêm (Terminator)
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r - 12);
+        ctx.lineTo(cx, cy + r + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Trục quay ở tâm (nhìn từ cực Bắc) + Mũi tên cong chỉ chiều tự quay Tây -> Đông
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const isReverse = pData.speedMul < 0;
+        const arcR = r + 26;
+        ctx.strokeStyle = isReverse ? '#fb923c' : '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        if (!isReverse) {
+          ctx.arc(cx, cy, arcR, -Math.PI * 0.72, -Math.PI * 0.28, false);
+        } else {
+          ctx.arc(cx, cy, arcR, -Math.PI * 0.72, -Math.PI * 0.28, false);
+        }
+        ctx.stroke();
+        // Đầu mũi tên cong
+        const tipAng = isReverse ? -Math.PI * 0.28 : -Math.PI * 0.72;
+        const tx = cx + Math.cos(tipAng) * arcR;
+        const ty = cy + Math.sin(tipAng) * arcR;
+        const tang = isReverse ? tipAng + Math.PI / 2 : tipAng - Math.PI / 2;
+        ctx.fillStyle = isReverse ? '#fb923c' : '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - 10 * Math.cos(tang - 0.5), ty - 10 * Math.sin(tang - 0.5));
+        ctx.lineTo(tx - 10 * Math.cos(tang + 0.5), ty - 10 * Math.sin(tang + 0.5));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = '800 12px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isReverse ? '#fdba74' : '#7dd3fc';
+        ctx.fillText(isReverse ? 'Quay ngược: Đông ➔ Tây' : 'Tự quay: Tây ➔ Đông', cx, cy - arcR - 8);
+
+        // Nhãn vùng BAN NGÀY & BAN ĐÊM
+        ctx.font = '900 13px Nunito, sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('☀️ BAN NGÀY', cx - r * 0.65, cy + r + 32);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.fillText('🌙 BAN ĐÊM', cx + r * 0.65, cy + r + 32);
+
+        // 4. Ngôi nhà Việt Nam 🏠 trên bề mặt
+        const hx = cx + Math.cos(houseAng) * (r + 9);
+        const hy = cy + Math.sin(houseAng) * (r + 9);
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(houseAng + Math.PI / 2);
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🏠', 0, 0);
+        ctx.restore();
+
+        // Nhãn Ngôi nhà Việt Nam
+        const lx = cx + Math.cos(houseAng) * (r + 36);
+        const ly = cy + Math.sin(houseAng) * (r + 36);
+        ctx.font = '800 11px Nunito, sans-serif';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('Việt Nam', lx, ly);
+
+        // 5. Điểm đối diện (Nửa bên kia Trái Đất)
+        const ox = cx + Math.cos(oppAng) * (r + 9);
+        const oy = cy + Math.sin(oppAng) * (r + 9);
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(oppAng + Math.PI / 2);
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🗽', 0, 0);
+        ctx.restore();
+
+        const olx = cx + Math.cos(oppAng) * (r + 34);
+        const oly = cy + Math.sin(oppAng) * (r + 34);
+        const oppIsDay = Math.cos(oppAng) < 0;
+        ctx.font = '700 11px Nunito, sans-serif';
+        ctx.fillStyle = oppIsDay ? '#fde68a' : '#cbd5e1';
+        ctx.fillText(oppIsDay ? 'Bên kia: Ngày' : 'Bên kia: Đêm', olx, oly);
+
+        // Gợi ý kéo tay xoay Trái Đất
+        ctx.font = '700 12px Nunito, sans-serif';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.8)';
+        ctx.fillText('👆 Dùng tay kéo xoay hành tinh hoặc kéo thanh trượt 0h → 24h để xem Ngày & Đêm!', W * 0.5, H - 94);
+
+        ctx.restore();
+
+        // Cập nhật đồng hồ số & PiP Bầu trời Việt Nam
+        drawRotationPip(m6.hour, m6.cycles, pData);
+      }
+
+      function drawRotationPip(hour, cycles, pData) {
+        const hh = Math.floor(hour) % 24;
+        const mm = Math.floor((hour - Math.floor(hour)) * 60);
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('m6DigitalClock').textContent = `${pad(hh)}:${pad(mm)}`;
+        document.getElementById('m6CycleBadge').textContent = `${cycles} vòng`;
+        document.getElementById('m6RuleText').textContent = pData.rule;
+
+        let phaseText = '🌙 Nửa đêm';
+        if (hour >= 5 && hour < 8) phaseText = '🌅 Bình minh';
+        else if (hour >= 8 && hour < 11) phaseText = '🌤️ Buổi sáng';
+        else if (hour >= 11 && hour < 14.5) phaseText = '☀️ Buổi trưa';
+        else if (hour >= 14.5 && hour < 17) phaseText = '🌤️ Buổi chiều';
+        else if (hour >= 17 && hour < 19.5) phaseText = '🌇 Hoàng hôn';
+        else phaseText = '🌙 Ban đêm';
+        document.getElementById('m6TimePhase').textContent = phaseText;
+
+        const pip = document.getElementById('rotPipCanvas');
+        const pCtx = pip.getContext('2d');
+        const rect = pip.getBoundingClientRect();
+        if (rect.width === 0) return;
+
+        if (pip.width !== Math.round(rect.width * dpr) || pip.height !== Math.round(rect.height * dpr)) {
+          pip.width = Math.round(rect.width * dpr);
+          pip.height = Math.round(rect.height * dpr);
+        }
+
+        const pw = rect.width;
+        const ph = rect.height;
+        pCtx.save();
+        pCtx.scale(dpr, dpr);
+
+        // Tính độ cao Mặt Trời trên bầu trời tại ngôi nhà (06h mọc, 12h đỉnh, 18h lặn)
+        const sunElev = Math.sin(((hour - 6) / 24) * Math.PI * 2); // -1..1
+        const dayFactor = Math.max(0, Math.min(1, (sunElev + 0.2) / 0.6));
+        const sunsetFactor = Math.max(0, 1 - Math.abs(sunElev) * 4.5);
+
+        // Màu bầu trời chuyển mượt theo giờ
+        const skyGrad = pCtx.createLinearGradient(0, 0, 0, ph);
+        if (dayFactor < 0.15) {
+          skyGrad.addColorStop(0, '#020617');
+          skyGrad.addColorStop(1, '#1e1b4b');
+        } else if (sunsetFactor > 0.35) {
+          skyGrad.addColorStop(0, '#1d4ed8');
+          skyGrad.addColorStop(0.55, '#f97316');
+          skyGrad.addColorStop(1, '#fde047');
+        } else {
+          skyGrad.addColorStop(0, '#0284c7');
+          skyGrad.addColorStop(1, '#bae6fd');
+        }
+        pCtx.fillStyle = skyGrad;
+        pCtx.fillRect(0, 0, pw, ph);
+
+        // Sao lấp lánh vào ban đêm
+        if (dayFactor < 0.5) {
+          const starAlpha = (0.5 - dayFactor) * 1.8;
+          pCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, starAlpha).toFixed(2)})`;
+          for (let i = 0; i < 20; i++) {
+            pCtx.beginPath();
+            pCtx.arc((i * 47) % pw, (i * 23) % (ph * 0.68), 1.1, 0, Math.PI * 2);
+            pCtx.fill();
+          }
+        }
+
+        // Mặt Trời di chuyển vòng cung từ trái (Đông) sang phải (Tây)
+        if (sunElev > -0.25) {
+          const sunProg = (hour - 6) / 12; // 0..1
+          const sx = pw * (0.12 + sunProg * 0.76);
+          const sy = ph * 0.78 - sunElev * ph * 0.58;
+          const sg = pCtx.createRadialGradient(sx, sy, 3, sx, sy, 22);
+          sg.addColorStop(0, '#fffbeb');
+          sg.addColorStop(0.45, '#fde047');
+          sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          pCtx.fillStyle = sg;
+          pCtx.beginPath();
+          pCtx.arc(sx, sy, 22, 0, Math.PI * 2);
+          pCtx.fill();
+        } else {
+          // Mặt Trăng nhỏ trên trời đêm
+          pCtx.fillStyle = '#e2e8f0';
+          pCtx.beginPath();
+          pCtx.arc(pw * 0.78, ph * 0.26, 9, 0, Math.PI * 2);
+          pCtx.fill();
+        }
+
+        // Mặt đất & Ngôi nhà nhỏ
+        pCtx.fillStyle = dayFactor > 0.3 ? '#16a34a' : '#0f172a';
+        pCtx.fillRect(0, ph * 0.74, pw, ph * 0.26);
+
+        // Ngôi nhà ở giữa có cửa sổ sáng đèn vào ban đêm
+        const hx = pw * 0.5;
+        const hy = ph * 0.74;
+        pCtx.fillStyle = dayFactor > 0.3 ? '#f8fafc' : '#334155';
+        pCtx.fillRect(hx - 14, hy - 18, 28, 18);
+        pCtx.fillStyle = '#dc2626';
+        pCtx.beginPath();
+        pCtx.moveTo(hx - 18, hy - 18);
+        pCtx.lineTo(hx, hy - 32);
+        pCtx.lineTo(hx + 18, hy - 18);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Cửa sổ sáng đèn vàng khi trời tối
+        pCtx.fillStyle = dayFactor < 0.4 ? '#fde047' : '#38bdf8';
+        pCtx.fillRect(hx - 5, hy - 12, 10, 8);
+
+        pCtx.restore();
+      }
+
+      /* =====================================================================
+         11. THẺ KHÁM PHÁ THIÊN THỂ (DISCOVERY CARD)
+         ===================================================================== */
+      function openInfoCard(info) {
+        state.selectedBody = info;
+        document.getElementById('infoCardType').textContent = info.type;
+        document.getElementById('infoCardName').textContent = info.name;
+        document.getElementById('infoCardEn').textContent = info.en;
+        document.getElementById('infoCardDist').textContent = info.distText;
+        document.getElementById('infoCardHighlight').textContent = info.highlight;
+        document.getElementById('infoCardYear').textContent = info.yearLabel || '—';
+        document.getElementById('infoCardDesc').textContent = info.desc;
+        document.getElementById('infoCard').classList.remove('hidden');
+        sound.playPop(560);
+        renderInfoCardPreview();
+      }
+
+      function closeInfoCard() {
+        state.selectedBody = null;
+        document.getElementById('infoCard').classList.add('hidden');
+      }
+
+      function renderInfoCardPreview() {
+        if (!state.selectedBody) return;
+        const c = document.getElementById('infoCardCanvas');
+        const ic = c.getContext('2d');
+        const rect = c.getBoundingClientRect();
+        if (rect.width === 0) return;
+
+        if (c.width !== Math.round(rect.width * dpr) || c.height !== Math.round(rect.height * dpr)) {
+          c.width = Math.round(rect.width * dpr);
+          c.height = Math.round(rect.height * dpr);
+        }
+
+        const w = rect.width;
+        const h = rect.height;
+        ic.save();
+        ic.scale(dpr, dpr);
+        ic.fillStyle = '#050816';
+        ic.fillRect(0, 0, w, h);
+
+        const id = state.selectedBody.id;
+        if (id === 'sun') {
+          drawSun(ic, w * 0.5, h * 0.5, Math.min(w, h) * 0.32, state.simTime);
+        } else if (id === 'moon') {
+          drawMoonBody(ic, w * 0.5, h * 0.5, Math.min(w, h) * 0.34);
+        } else if (id === 'saturn') {
+          drawPlanetBody(ic, 'saturn', w * 0.5, h * 0.5, Math.min(w, h) * 0.21, state.simTime);
+        } else {
+          drawPlanetBody(ic, id, w * 0.5, h * 0.5, Math.min(w, h) * 0.33, state.simTime, { atmosphere: id === 'earth' });
+        }
+        ic.restore();
+      }
+
+      /* =====================================================================
+         12. XỬ LÝ TƯƠNG TÁC CHẠM / CHUỘT (POINTER EVENTS & PINCH ZOOM)
+         ===================================================================== */
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        sound.ensureContext();
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPoint(e);
+        state.pointers.set(e.pointerId, pt);
+        state.dragStart = { x: pt.x, y: pt.y, moved: false };
+
+        // Nếu 2 ngón tay -> Pinch-to-zoom cho Chế độ 1 (easy)
+        if (state.pointers.size === 2 && state.mode === 1 && state.m1View === 'easy') {
+          const pts = Array.from(state.pointers.values());
+          state.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          state.pinchStartZoom = state.m1EasyCam.zoom;
+          return;
+        }
+
+        // Chế độ 2: Kéo Mặt Trăng hoặc xoay Trái Đất
+        if (state.mode === 2) {
+          const m2 = state.m2;
+          const dMoon = Math.hypot(pt.x - m2.moonPos.x, pt.y - m2.moonPos.y);
+          const dEarth = Math.hypot(pt.x - m2.earthPos.x, pt.y - m2.earthPos.y);
+          if (dMoon < m2.moonPos.r + 36) {
+            m2.dragging = 'moon';
+            m2.targetMoonAngle = null;
+          } else if (dEarth < m2.earthPos.r + 24) {
+            m2.dragging = 'earth';
+          } else {
+            // Chạm gần quỹ đạo cũng cho kéo Mặt Trăng ngay cho trẻ dễ thao tác
+            const dCenter = Math.hypot(pt.x - m2.earthPos.x, pt.y - m2.earthPos.y);
+            if (Math.abs(dCenter - m2.moonOrbitR) < 55) {
+              m2.dragging = 'moon';
+              m2.targetMoonAngle = null;
+              m2.moonAngle = Math.atan2(pt.y - m2.earthPos.y, pt.x - m2.earthPos.x);
+            }
+          }
+        }
+
+        // Chế độ 3: Kéo Trái Đất trên quỹ đạo 4 mùa
+        if (state.mode === 3) {
+          const m3 = state.m3;
+          m3.draggingEarth = true;
+          m3.targetAngle = null;
+          m3.earthAngle = Math.atan2((pt.y - m3.sunPos.y) / m3.orbitRy, (pt.x - m3.sunPos.x) / m3.orbitRx);
+        }
+
+        // Chế độ 5: Bắn ná Sao Chổi hoặc chạm bắn Thiên thạch
+        if (state.mode === 5) {
+          if (state.m5.tool === 'comet') {
+            state.m5.sling = { active: true, startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
+          } else {
+            spawnSingleMeteor(pt.x, pt.y);
+          }
+        }
+
+        // Chế độ 6: Kéo xoay Trái Đất trực tiếp
+        if (state.mode === 6) {
+          state.m6.dragging = true;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointers.has(e.pointerId)) return;
+        const prev = state.pointers.get(e.pointerId);
+        const pt = getCanvasPoint(e);
+        const dx = pt.x - prev.x;
+        const dy = pt.y - prev.y;
+        state.pointers.set(e.pointerId, pt);
+
+        if (Math.hypot(pt.x - state.dragStart.x, pt.y - state.dragStart.y) > 7) {
+          state.dragStart.moved = true;
+        }
+
+        // Pinch-to-zoom 2 ngón
+        if (state.pointers.size === 2 && state.mode === 1 && state.m1View === 'easy') {
+          const pts = Array.from(state.pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (state.pinchStartDist > 10) {
+            state.m1EasyCam.zoom = Math.max(0.45, Math.min(3.2, state.pinchStartZoom * (dist / state.pinchStartDist)));
+          }
+          return;
+        }
+
+        if (state.mode === 1) {
+          if (state.m1View === 'easy') {
+            state.m1EasyCam.x += dx;
+            state.m1EasyCam.y += dy;
+          } else if (state.m1View === 'true') {
+            state.m1TrueCam.offsetX += dx;
+            state.m1TrueCam.targetOffsetX = state.m1TrueCam.offsetX;
+          } else if (state.m1View === 'helix') {
+            state.m1Helix.yaw += dx * 0.008;
+            state.m1Helix.pitch = Math.max(-1.2, Math.min(1.2, state.m1Helix.pitch + dy * 0.008));
+          }
+        } else if (state.mode === 2) {
+          const m2 = state.m2;
+          if (m2.dragging === 'moon') {
+            m2.moonAngle = Math.atan2(pt.y - m2.earthPos.y, pt.x - m2.earthPos.x);
+          } else if (m2.dragging === 'earth') {
+            m2.earthSpin += dx * 0.025;
+          }
+        } else if (state.mode === 3 && state.m3.draggingEarth) {
+          const m3 = state.m3;
+          m3.earthAngle = Math.atan2((pt.y - m3.sunPos.y) / m3.orbitRy, (pt.x - m3.sunPos.x) / m3.orbitRx);
+        } else if (state.mode === 4) {
+          state.m4.manualPan = true;
+          state.m4.camX = Math.max(0, Math.min(30.5 * state.m4.auPx, state.m4.camX - dx));
+        } else if (state.mode === 5 && state.m5.sling.active) {
+          state.m5.sling.curX = pt.x;
+          state.m5.sling.curY = pt.y;
+        } else if (state.mode === 6 && state.m6.dragging) {
+          const m6 = state.m6;
+          m6.hour = (m6.hour + dx * 0.06) % 24;
+          if (m6.hour < 0) m6.hour += 24;
+          const slider = document.getElementById('rotHourSlider');
+          if (slider) slider.value = m6.hour.toFixed(2);
+        }
+      });
+
+      function endPointer(e) {
+        if (!state.pointers.has(e.pointerId)) return;
+        const pt = state.pointers.get(e.pointerId);
+        state.pointers.delete(e.pointerId);
+
+        // Chạm chọn hành tinh trong Chế độ 1 (khi không kéo)
+        if (state.mode === 1 && !state.dragStart.moved && state.m1View !== 'helix') {
+          let hit = null;
+          for (let i = m1HitTargets.length - 1; i >= 0; i--) {
+            const t = m1HitTargets[i];
+            if (Math.hypot(pt.x - t.x, pt.y - t.y) <= t.r) {
+              hit = t.info;
+              break;
+            }
+          }
+          if (hit) openInfoCard(hit);
+          else closeInfoCard();
+        }
+
+        if (state.mode === 2) state.m2.dragging = null;
+        if (state.mode === 3) state.m3.draggingEarth = false;
+        if (state.mode === 6) state.m6.dragging = false;
+
+        // Thả dây ná phóng Sao Chổi
+        if (state.mode === 5 && state.m5.sling.active) {
+          const s = state.m5.sling;
+          const dx = s.startX - s.curX;
+          const dy = s.startY - s.curY;
+          if (Math.hypot(dx, dy) > 12) {
+            state.m5.comets.push({
+              x: s.startX,
+              y: s.startY,
+              vx: dx * 1.45,
+              vy: dy * 1.45,
+              trail: []
+            });
+            sound.playCometWhoosh();
+          }
+          state.m5.sling.active = false;
+        }
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // Zoom bằng cuộn chuột trên máy tính
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (state.mode === 1 && state.m1View === 'easy') {
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          state.m1EasyCam.zoom = Math.max(0.45, Math.min(3.2, state.m1EasyCam.zoom * factor));
+        } else if (state.mode === 1 && state.m1View === 'true') {
+          state.m1TrueCam.offsetX -= e.deltaY * 0.9;
+          state.m1TrueCam.targetOffsetX = state.m1TrueCam.offsetX;
+        } else if (state.mode === 4) {
+          state.m4.manualPan = true;
+          state.m4.camX = Math.max(0, Math.min(30.5 * state.m4.auPx, state.m4.camX + e.deltaY * 0.9));
+        }
+      }, { passive: false });
+
+      /* =====================================================================
+         13. KẾT NỐI GIAO DIỆN & CHUYỂN ĐỔI 6 CHẾ ĐỘ
+         ===================================================================== */
+      const modeMeta = {
+        1: { icon: '🪐', sub: 'Toàn cảnh Hệ Mặt Trời' },
+        2: { icon: '🌑', sub: 'Phòng thí nghiệm Nhật - Nguyệt thực & Ngày/Đêm' },
+        3: { icon: '🌸', sub: 'Khám phá 4 Mùa (Trục nghiêng 23,5°)' },
+        4: { icon: '⚡', sub: 'Đua Tia Sáng (Ánh sáng đến Trái Đất)' },
+        5: { icon: '☄️', sub: 'Vành đai Tiểu hành tinh, Sao Chổi & Sao Băng' },
+        6: { icon: '⏰', sub: 'Trái Đất tự quay 1 vòng = 24 Giờ (Ngày & Đêm)' }
+      };
+
+      function switchMode(newMode) {
+        state.mode = newMode;
+        sound.playPop(480 + newMode * 55);
+        closeInfoCard();
+
+        // Cập nhật tiêu đề
+        document.getElementById('modeHeaderIcon').textContent = modeMeta[newMode].icon;
+        document.getElementById('modeHeaderSub').textContent = modeMeta[newMode].sub;
+
+        // Cập nhật nút điều hướng dưới
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.mode) === newMode);
+        });
+
+        // Ẩn/hiện bảng phụ từng chế độ
+        for (let i = 1; i <= 6; i++) {
+          document.getElementById(`subMode${i}`).classList.toggle('hidden', i !== newMode);
+        }
+        document.getElementById('yearComparePanel').classList.toggle('hidden', !(newMode === 1 && state.m1ShowYearPanel && state.m1View !== 'helix'));
+
+        // Khởi tạo nhẹ nếu vào chế độ 5 chưa có sao chổi nào
+        if (newMode === 5 && state.m5.comets.length === 0 && state.m5.tool === 'comet') {
+          state.m5.sunPos = { x: W * 0.5, y: H * 0.55, r: 30 };
+          spawnSampleComet();
+        }
+      }
+
+      function setupUIControls() {
+        // 5 nút chuyển chế độ
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchMode(Number(btn.dataset.mode)));
+        });
+
+        // Play / Pause
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        btnPlayPause.addEventListener('click', () => {
+          state.paused = !state.paused;
+          document.getElementById('playPauseIcon').textContent = state.paused ? '▶️' : '⏸️';
+          document.getElementById('playPauseLabel').textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+          sound.playPop(state.paused ? 380 : 560);
+        });
+
+        // Thanh trượt tốc độ
+        const speedSlider = document.getElementById('speedSlider');
+        speedSlider.addEventListener('input', () => {
+          state.speed = parseFloat(speedSlider.value);
+          document.getElementById('speedValue').textContent = `${state.speed.toFixed(1)}x`;
+        });
+
+        // Bật/tắt nhãn & quỹ đạo
+        const btnLabels = document.getElementById('btnLabels');
+        btnLabels.addEventListener('click', () => {
+          state.showLabels = !state.showLabels;
+          btnLabels.classList.toggle('active', state.showLabels);
+          sound.playPop(500);
+        });
+
+        // Bật/tắt âm thanh
+        const btnSound = document.getElementById('btnSound');
+        btnSound.addEventListener('click', () => {
+          sound.enabled = !sound.enabled;
+          btnSound.classList.toggle('active', sound.enabled);
+          document.getElementById('soundIcon').textContent = sound.enabled ? '🔊' : '🔇';
+          if (sound.enabled) sound.playPop(620);
+        });
+
+        // Đóng Thẻ Khám Phá
+        document.getElementById('btnCloseInfo').addEventListener('click', closeInfoCard);
+
+        // Chế độ 1: 3 góc nhìn
+        document.querySelectorAll('.m1-view-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.m1View = btn.dataset.m1;
+            document.querySelectorAll('.m1-view-btn').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('helixBanner').classList.toggle('hidden', state.m1View !== 'helix');
+            document.getElementById('trueScaleJumpBar').classList.toggle('hidden', state.m1View !== 'true');
+            document.getElementById('earthYearClockBar').classList.toggle('hidden', state.m1View === 'helix');
+            document.getElementById('yearComparePanel').classList.toggle('hidden', !(state.m1ShowYearPanel && state.m1View !== 'helix'));
+            if (state.m1View === 'helix') {
+              state.m1Helix.trails = PLANETS.map(() => []);
+            }
+            closeInfoCard();
+            sound.playPop(600);
+          });
+        });
+
+        // Bảng so sánh 1 năm của 8 hành tinh (Chế độ 1)
+        const yearList = document.getElementById('yearCompareList');
+        PLANETS.forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'bg-white/5 rounded-xl p-2 border border-white/10';
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-extrabold">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${p.color}"></span>
+                <span class="text-white">${p.name}</span>
+              </span>
+              <span class="text-amber-300 text-[11px]">${p.yearLabel}</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="yearBar_${p.id}" class="h-full rounded-full" style="width:0%; background:${p.trailColor}"></div>
+              </div>
+              <span id="yearLap_${p.id}" class="text-[10px] font-extrabold text-sky-300 w-14 text-right tabular-nums">0.00 vòng</span>
+            </div>
+          `;
+          yearList.appendChild(row);
+        });
+
+        const btnYearPanel = document.getElementById('btnYearPanel');
+        btnYearPanel.addEventListener('click', () => {
+          state.m1ShowYearPanel = !state.m1ShowYearPanel;
+          btnYearPanel.classList.toggle('active', state.m1ShowYearPanel);
+          document.getElementById('yearComparePanel').classList.toggle('hidden', !(state.m1ShowYearPanel && state.m1View !== 'helix'));
+          updateYearCompareUI();
+          sound.playPop(580);
+        });
+
+        document.getElementById('btnCloseYearPanel').addEventListener('click', () => {
+          state.m1ShowYearPanel = false;
+          btnYearPanel.classList.remove('active');
+          document.getElementById('yearComparePanel').classList.add('hidden');
+        });
+
+        document.getElementById('btnResetYearClock').addEventListener('click', () => {
+          state.m1ElapsedEarthDays = 0;
+          updateYearCompareUI();
+          sound.playPop(460);
+        });
+
+        // Thanh chọn nhanh hành tinh ở chế độ Khoảng cách thật
+        const jumpBar = document.getElementById('trueScaleJumpBar');
+        const allJump = [{ name: '☀️ Mặt Trời', au: 0 }, ...PLANETS.map(p => ({ name: p.name, au: p.au }))];
+        allJump.forEach(item => {
+          const b = document.createElement('button');
+          b.className = 'pill-btn px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-white/10 hover:bg-sky-500/40 whitespace-nowrap border border-white/10';
+          b.textContent = item.name;
+          b.addEventListener('click', () => {
+            state.m1TrueCam.targetOffsetX = W * 0.42 - item.au * state.m1TrueCam.auPx;
+            sound.playPop(540);
+          });
+          jumpBar.appendChild(b);
+        });
+
+        // Chế độ 2: Nút Nhật thực / Nguyệt thực / Tự quay
+        document.getElementById('btnSnapSolar').addEventListener('click', () => {
+          state.m2.autoSpin = false;
+          document.getElementById('btnEclipseAuto').classList.remove('active');
+          state.m2.targetMoonAngle = Math.PI;
+          sound.playPop(620);
+        });
+        document.getElementById('btnSnapLunar').addEventListener('click', () => {
+          state.m2.autoSpin = false;
+          document.getElementById('btnEclipseAuto').classList.remove('active');
+          state.m2.targetMoonAngle = 0;
+          sound.playPop(620);
+        });
+        document.getElementById('btnEclipseAuto').addEventListener('click', (e) => {
+          state.m2.autoSpin = !state.m2.autoSpin;
+          state.m2.targetMoonAngle = null;
+          e.currentTarget.classList.toggle('active', state.m2.autoSpin);
+          sound.playPop(500);
+        });
+
+        // Chế độ 3: Chọn nhanh 4 mùa & Tự chạy
+        const seasonAngleMap = { spring: Math.PI * 1.5, summer: Math.PI, autumn: Math.PI * 0.5, winter: 0 };
+        document.querySelectorAll('.season-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.m3.autoOrbit = false;
+            document.getElementById('btnSeasonAuto').classList.remove('active');
+            state.m3.targetAngle = seasonAngleMap[btn.dataset.season];
+            sound.playPop(580);
+          });
+        });
+        document.getElementById('btnSeasonAuto').addEventListener('click', (e) => {
+          state.m3.autoOrbit = !state.m3.autoOrbit;
+          state.m3.targetAngle = null;
+          e.currentTarget.classList.toggle('active', state.m3.autoOrbit);
+          sound.playPop(500);
+        });
+
+        // Chế độ 4: Bắn tia sáng / Đặt lại / Tua nhanh
+        document.getElementById('btnFireLight').addEventListener('click', () => {
+          if (state.m4.finished) resetMode4();
+          state.m4.running = true;
+          state.m4.manualPan = false;
+          state.paused = false;
+          document.getElementById('playPauseIcon').textContent = '⏸️';
+          document.getElementById('playPauseLabel').textContent = 'Tạm dừng';
+          sound.playLaser();
+        });
+        document.getElementById('btnResetLight').addEventListener('click', () => {
+          resetMode4();
+          sound.playPop(440);
+        });
+        document.getElementById('btnLightWarp').addEventListener('click', (e) => {
+          state.m4.warp = !state.m4.warp;
+          e.currentTarget.classList.toggle('active', state.m4.warp);
+          sound.playPop(660);
+        });
+
+        // Chế độ 5: Sao Chổi / Mưa Sao Băng
+        document.querySelectorAll('.m5-tool-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.m5.tool = btn.dataset.m5;
+            document.querySelectorAll('.m5-tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+            const sampleBtn = document.getElementById('btnSpawnM5Sample');
+            const hintText = document.getElementById('m5HintText');
+            if (state.m5.tool === 'comet') {
+              sampleBtn.textContent = '✨ Thả Sao Chổi mẫu';
+              hintText.textContent = '☄️ Kéo-thả như bắn ná để phóng Sao Chổi! Gió Mặt Trời luôn thổi đuôi sao chổi hướng ra xa Mặt Trời.';
+              if (state.m5.comets.length === 0) spawnSampleComet();
+            } else {
+              sampleBtn.textContent = '🌠 Bắn Mưa Sao Băng';
+              hintText.textContent = '🛡️ Chạm màn hình để phóng thiên thạch! Khí quyển Trái Đất đốt cháy chúng thành Sao Băng, còn Mặt Trăng sẽ bị tạo hố!';
+            }
+            sound.playPop(560);
+          });
+        });
+
+        document.getElementById('btnSpawnM5Sample').addEventListener('click', () => {
+          if (state.m5.tool === 'comet') spawnSampleComet();
+          else spawnMeteorShower();
+        });
+
+        document.getElementById('btnClearM5').addEventListener('click', () => {
+          state.m5.comets = [];
+          state.m5.meteors = [];
+          state.m5.sparks = [];
+          sound.playPop(420);
+        });
+
+        // Chế độ 6: 24 Giờ Tự Quay
+        const rotSlider = document.getElementById('rotHourSlider');
+        rotSlider.addEventListener('input', () => {
+          state.m6.hour = parseFloat(rotSlider.value) % 24;
+        });
+
+        document.querySelectorAll('.m6-hour-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.m6.hour = parseFloat(btn.dataset.hour);
+            rotSlider.value = state.m6.hour;
+            sound.playPop(580);
+          });
+        });
+
+        const btnCompareDays = document.getElementById('btnCompareDays');
+        btnCompareDays.addEventListener('click', () => {
+          const box = document.getElementById('m6CompareBox');
+          const willShow = box.classList.contains('hidden');
+          box.classList.toggle('hidden', !willShow);
+          btnCompareDays.classList.toggle('active', willShow);
+          sound.playPop(540);
+        });
+
+        document.querySelectorAll('.m6-planet-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = btn.dataset.dayplanet;
+            state.m6.comparePlanet = pid;
+            document.querySelectorAll('.m6-planet-btn').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('m6PlanetDayNote').textContent = M6_DAY_DATA[pid].note;
+            sound.playPop(600);
+          });
+        });
+      }
+
+      /* =====================================================================
+         14. VÒNG LẶP CHÍNH & RESIZE RESPONSIVE
+         ===================================================================== */
+      function resizeCanvas() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      let lastTime = 0;
+      function animate(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        if (!state.paused) {
+          state.simTime += dt;
+        }
+
+        drawSpaceBackground(ctx, W, H, state.simTime);
+
+        if (state.mode === 1) {
+          updateAndDrawMode1(dt);
+          if (state.selectedBody) renderInfoCardPreview();
+        } else if (state.mode === 2) {
+          updateAndDrawMode2(dt);
+        } else if (state.mode === 3) {
+          updateAndDrawMode3(dt);
+        } else if (state.mode === 4) {
+          updateAndDrawMode4(dt);
+        } else if (state.mode === 5) {
+          updateAndDrawMode5(dt);
+        } else if (state.mode === 6) {
+          updateAndDrawMode6(dt);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        initBackgroundAssets();
+        resizeCanvas();
+        setupUIControls();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
