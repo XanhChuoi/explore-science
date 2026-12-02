@@ -61,23 +61,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(2deg); }
-    }
-    .animate-float-slow {
-      animation: floatSlow 4.5s ease-in-out infinite;
-    }
-
-    @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); }
-      70% { box-shadow: 0 0 0 12px rgba(14, 165, 233, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
-    }
-    .pulse-cta {
-      animation: pulseRing 2.2s infinite;
-    }
   </style>
 </head>
 <body class="min-h-screen bg-[#f6f8fc] text-slate-800 dark:bg-[#0b1120] dark:text-slate-100 bg-dot-pattern transition-colors duration-300">
@@ -97,7 +80,7 @@
             Thế Giới Khám Phá
           </h1>
           <p class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 leading-tight">
-            Khoa học • Địa cầu • Văn hóa • Đời sống
+            Khoa học • Địa cầu • Vật lý tương tác
           </p>
         </div>
       </a>
@@ -109,7 +92,7 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Tìm chủ đề (Vũ trụ, Món ăn...)"
+            placeholder="Tìm chủ đề (Vũ trụ, Địa cầu, Vật lý...)"
             class="w-full pl-9 pr-4 py-2 rounded-2xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
           />
         </div>
@@ -144,63 +127,26 @@
       <div class="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
       <div class="pointer-events-none absolute -bottom-20 -left-16 w-72 h-72 rounded-full bg-amber-300/20 blur-3xl"></div>
 
-      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <!-- Lời chào & Triết lý học tập -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs sm:text-sm font-extrabold">
-            <span>✨</span>
-            <span>Không điểm số • Chơi mà học • Tự tay tương tác</span>
-          </div>
-
-          <h2 class="text-2xl sm:text-4xl font-black leading-tight tracking-tight">
-            Hôm nay con muốn khám phá điều kỳ diệu nào của thế giới?
-          </h2>
-
-          <p class="text-sm sm:text-base text-sky-50/95 font-medium max-w-2xl leading-relaxed">
-            Một thư viện mô phỏng sống động giúp trẻ tự chạm, xoay, thử nghiệm và hiểu sâu về
-            <strong>Vũ trụ</strong>, <strong>Địa cầu</strong>, <strong>Ẩm thực thế giới</strong>,
-            <strong>Tôn giáo – Văn hóa</strong> và <strong>Khoa học tự nhiên</strong>.
-          </p>
-
-          <!-- Các nhãn chủ đề nhanh -->
-          <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-extrabold">
-            <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🪐 Thiên văn</span>
-            <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🌍 Địa lý</span>
-            <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🍜 Ẩm thực</span>
-            <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🕊️ Văn hóa & Tôn giáo</span>
-            <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">⚡ Vật lý vui</span>
-          </div>
+      <div class="relative z-10 max-w-3xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs sm:text-sm font-extrabold">
+          <span>✨</span>
+          <span>Không điểm số • Chơi mà học • Tự tay tương tác</span>
         </div>
 
-        <!-- Thẻ nổi bật: Trò chơi đầu tiên đã sẵn sàng -->
-        <div class="lg:col-span-5">
-          <div class="rounded-3xl bg-slate-950/35 backdrop-blur-md border border-white/25 p-5 shadow-2xl">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950">
-                🌟 Đang mở trải nghiệm
-              </span>
-              <span class="text-xs font-bold text-sky-200">6 chế độ tương tác</span>
-            </div>
+        <h2 class="text-2xl sm:text-4xl font-black leading-tight tracking-tight">
+          Hôm nay con muốn khám phá điều kỳ diệu nào của thế giới?
+        </h2>
 
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/80 border border-sky-300/30 flex items-center justify-center flex-shrink-0 animate-float-slow">
-                <span class="text-4xl sm:text-5xl">🪐</span>
-              </div>
-              <div class="min-w-0">
-                <h3 class="text-lg sm:text-xl font-black text-white truncate">Vũ Trụ Trong Tầm Tay</h3>
-                <p class="text-xs sm:text-sm text-sky-100/90 mt-0.5 line-clamp-2">
-                  Hệ Mặt Trời, Nhật – Nguyệt thực, 4 Mùa, Đua Tia Sáng, Sao Chổi & 24 Giờ Tự Quay.
-                </p>
-              </div>
-            </div>
+        <p class="text-sm sm:text-base text-sky-50/95 font-medium max-w-2xl leading-relaxed">
+          Một thư viện mô phỏng sống động giúp trẻ tự chạm, xoay, thử nghiệm và hiểu sâu về
+          <strong>Vũ trụ</strong>, <strong>Địa cầu</strong> và <strong>Phòng thí nghiệm Vật lý</strong>.
+        </p>
 
-            <button
-              id="btnHeroLaunchSolar"
-              class="pulse-cta mt-4 w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-400 hover:brightness-105 active:scale-[0.98] text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all"
-            >
-              <span>🚀 Khám phá Vũ Trụ ngay</span>
-            </button>
-          </div>
+        <!-- Các nhãn chủ đề đang có -->
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-extrabold">
+          <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🪐 Thiên văn</span>
+          <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🌍 Địa lý</span>
+          <span class="px-3 py-1 rounded-xl bg-white/15 border border-white/20">🔬 Vật lý vui</span>
         </div>
       </div>
     </section>
@@ -213,12 +159,12 @@
             📚 Thư Viện Mô Phỏng
           </h3>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold">
-            Chọn một lĩnh vực bên dưới để bắt đầu hành trình tìm hiểu thế giới
+            Chọn một chủ đề bên dưới để bắt đầu hành trình tự tay khám phá thế giới
           </p>
         </div>
 
         <div id="moduleCountBadge" class="self-start sm:self-auto text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-sm">
-          Đang hiển thị 6 chủ đề
+          Đang hiển thị 3 chủ đề
         </div>
       </div>
 
@@ -252,7 +198,7 @@
         <span><strong>Thế Giới Khám Phá</strong> — Không gian học qua tương tác cho trẻ em.</span>
       </div>
       <div class="text-center sm:text-right">
-        💡 Đặt <code class="px-1.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">index.html</code> cùng thư mục với <code class="px-1.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">vu_tru_trong_tam_tay.html</code> để chạy liền mạch.
+        💡 Đặt <code class="px-1.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">index.html</code> cùng thư mục với các tệp trò chơi để chạy liền mạch.
       </div>
     </footer>
   </main>
@@ -313,47 +259,6 @@
   </div>
 
   <!-- =========================================================
-       HỘP THOẠI XEM TRƯỚC CHỦ ĐỀ SẮP RA MẮT (COMING SOON MODAL)
-       ========================================================= -->
-  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
-      <div id="previewBanner" class="p-6 text-white relative">
-        <button
-          id="btnClosePreview"
-          class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-white font-bold flex items-center justify-center"
-        >
-          ✕
-        </button>
-        <div id="previewIcon" class="text-5xl mb-2">🌍</div>
-        <span class="inline-block text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
-          🚧 Đang ấp ủ phát triển
-        </span>
-        <h3 id="previewTitle" class="text-2xl font-black mt-2">Địa Cầu Kỳ Diệu</h3>
-      </div>
-
-      <div class="p-6 space-y-4">
-        <p id="previewDesc" class="text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed"></p>
-
-        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800/80 p-3.5 border border-slate-200 dark:border-slate-700">
-          <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200 mb-2">✨ Trẻ sẽ được tương tác:</div>
-          <ul id="previewHighlights" class="space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold"></ul>
-        </div>
-
-        <div class="rounded-2xl bg-sky-50 dark:bg-sky-950/40 p-3 border border-sky-200/80 dark:border-sky-800/60 text-[11px] sm:text-xs text-sky-800 dark:text-sky-200 font-semibold leading-snug">
-          🛠️ <strong>Ghi chú mở rộng:</strong> Khi hoàn thiện tệp <code id="previewFileHint" class="font-black underline">dia_cau.html</code>, chỉ cần đổi <code class="font-bold">status: 'ready'</code> trong mảng <code class="font-bold">DISCOVERY_MODULES</code> là trò chơi sẽ tự động mở trên trang chủ!
-        </div>
-
-        <button
-          id="btnPreviewOk"
-          class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm hover:opacity-95 transition-opacity"
-        >
-          Tuyệt vời, quay lại thư viện!
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
        LOGIC JAVASCRIPT: DANH MỤC, TÌM KIẾM, GẮN GAME & ÂM THANH
        ========================================================= -->
   <script>
@@ -361,22 +266,17 @@
       'use strict';
 
       /* ---------------------------------------------------------
-         1. CẤU HÌNH CÁC DANH MỤC KHÁM PHÁ CHUNG
+         1. CẤU HÌNH CÁC DANH MỤC KHÁM PHÁ ĐANG SẴN SÀNG
          --------------------------------------------------------- */
       const CATEGORIES = [
         { id: 'all', label: 'Tất cả', icon: '✨' },
         { id: 'space', label: 'Vũ trụ & Thiên văn', icon: '🌌' },
         { id: 'earth', label: 'Địa cầu & Địa lý', icon: '🌍' },
-        { id: 'food', label: 'Ẩm thực & Món ăn', icon: '🍜' },
-        { id: 'culture', label: 'Tôn giáo & Văn hóa', icon: '🕊️' },
-        { id: 'nature', label: 'Tự nhiên & Sinh học', icon: '🌿' },
-        { id: 'physics', label: 'Vật lý & Phát minh', icon: '⚡' }
+        { id: 'physics', label: 'Vật lý & Thí nghiệm', icon: '🔬' }
       ];
 
       /* ---------------------------------------------------------
-         2. DANH SÁCH MÔ-ĐUN TRÒ CHƠI (DỄ DÀNG THÊM GAME MỚI SAU NÀY)
-         - status: 'ready' -> Mở trực tiếp file HTML trong khung toàn màn hình
-         - status: 'coming_soon' -> Hiển thị thẻ sắp ra mắt & xem trước ý tưởng
+         2. DANH SÁCH MÔ-ĐUN TRÒ CHƠI ĐÃ SẴN SÀNG
          --------------------------------------------------------- */
       const DISCOVERY_MODULES = [
         {
@@ -385,17 +285,12 @@
           category: 'space',
           categoryLabel: 'Vũ trụ & Thiên văn',
           icon: '🪐',
-          status: 'ready',
           url: 'vu_tru_trong_tam_tay.html',
           gradient: 'from-indigo-950 via-blue-900 to-sky-700',
+          badgeText: '✅ Sẵn sàng chơi',
           badgeColor: 'bg-emerald-400 text-slate-950',
           desc: 'Tự tay xoay hành tinh, tạo Nhật thực – Nguyệt thực, khám phá 4 mùa, đua tia sáng, thả sao chổi và xem Trái Đất tự quay 24 giờ.',
           tags: ['6 Chế độ', 'Nhật-Nguyệt thực', '4 Mùa', '24 Giờ'],
-          highlights: [
-            '8 hành tinh + Mặt Trăng + Vành đai Tiểu hành tinh',
-            'Kéo Mặt Trăng tạo Nhật thực & Trăng Máu',
-            'Góc nhìn Xoắn ốc 2.5D khi Mặt Trời bay qua Ngân Hà'
-          ],
           svgArt: `
             <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
               <defs>
@@ -430,17 +325,12 @@
           category: 'earth',
           categoryLabel: 'Địa cầu & Địa lý',
           icon: '🌍',
-          status: 'ready',
           url: 'dia_cau_ky_dieu.html',
           gradient: 'from-emerald-700 via-teal-600 to-cyan-500',
-          badgeColor: 'bg-white/90 text-slate-800',
+          badgeText: '✅ Sẵn sàng chơi',
+          badgeColor: 'bg-emerald-400 text-slate-950',
           desc: 'Xoay quả địa cầu 3D khám phá 7 châu lục, đại dương sâu thẳm, núi lửa phun trào, kiến tạo mảng và khí hậu các vùng đất.',
           tags: ['7 Châu lục', 'Đại dương', 'Núi lửa'],
-          highlights: [
-            'Chạm vào từng quốc gia để xem kỳ quan, động vật đặc trưng & khí hậu',
-            'Mô phỏng lớp vỏ Trái Đất, núi lửa và dòng hải lưu',
-            'So sánh độ cao đỉnh Everest với độ sâu rãnh Mariana'
-          ],
           svgArt: `
             <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
               <circle cx="140" cy="78" r="52" fill="#0284c7" stroke="rgba(255,255,255,0.35)" stroke-width="3"/>
@@ -453,122 +343,35 @@
             </svg>`
         },
         {
-          id: 'world-food',
-          title: 'Bản Đồ Ẩm Thực Thế Giới',
-          category: 'food',
-          categoryLabel: 'Ẩm thực & Món ăn',
-          icon: '🍜',
-          status: 'coming_soon',
-          url: 'am_thuc.html',
-          gradient: 'from-orange-500 via-amber-500 to-rose-500',
-          badgeColor: 'bg-white/90 text-slate-800',
-          desc: 'Khám phá nguồn gốc các món ngon khắp năm châu: Phở Việt Nam, Pizza Ý, Sushi Nhật, Bánh mì, và hành trình của gia vị.',
-          tags: ['Món ngon 5 châu', 'Nguyên liệu', 'Dinh dưỡng'],
-          highlights: [
-            'Tự chọn nguyên liệu ghép thành món ăn truyền thống của từng nước',
-            'Hiểu vì sao mỗi vùng khí hậu lại có gia vị và cách nấu khác nhau',
-            'Khám phá tháp dinh dưỡng lành mạnh cho trẻ em'
-          ],
-          svgArt: `
-            <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
-              <path d="M90 80 h100 a45 40 0 0 1 -100 0 z" fill="#fffbeb" stroke="#fde68a" stroke-width="3"/>
-              <rect x="116" y="116" width="48" height="8" rx="4" fill="#fde68a"/>
-              <ellipse cx="140" cy="80" rx="50" ry="11" fill="#f97316"/>
-              <circle cx="122" cy="79" r="7" fill="#fef08a"/>
-              <circle cx="152" cy="78" r="6" fill="#4ade80"/>
-              <circle cx="138" cy="82" r="5" fill="#ef4444"/>
-              <line x1="154" y1="36" x2="196" y2="74" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
-              <line x1="164" y1="32" x2="202" y2="70" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
-              <path d="M118 58 q-5 -10 2 -18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-linecap="round"/>
-              <path d="M138 54 q-5 -10 2 -18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>`
-        },
-        {
-          id: 'culture-religion',
-          title: 'Văn Hóa & Tôn Giáo Quanh Ta',
-          category: 'culture',
-          categoryLabel: 'Tôn giáo & Văn hóa',
-          icon: '🕊️',
-          status: 'coming_soon',
-          url: 'ton_giao.html',
-          gradient: 'from-violet-600 via-purple-600 to-fuchsia-500',
-          badgeColor: 'bg-white/90 text-slate-800',
-          desc: 'Tìm hiểu bằng góc nhìn tôn trọng và nhân văn về các lễ hội, kiến trúc chùa, nhà thờ, thánh đường và phong tục tốt đẹp trên thế giới.',
-          tags: ['Lễ hội', 'Kiến trúc', 'Tôn trọng khác biệt'],
-          highlights: [
-            'Khám phá kiến trúc mái chùa, tháp chuông, mái vòm & ý nghĩa biểu tượng',
-            'Lịch các lễ hội lớn: Tết Nguyên Đán, Giáng Sinh, Diwali, Ramadan...',
-            'Câu chuyện về lòng nhân ái và điểm chung giữa các nền văn hóa'
-          ],
-          svgArt: `
-            <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
-              <circle cx="140" cy="78" r="52" fill="rgba(255,255,255,0.12)"/>
-              <path d="M100 108 v-32 q40 -42 80 0 v32 z" fill="#f5d0fe" opacity="0.9"/>
-              <path d="M140 34 v14" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="140" cy="30" r="4" fill="#fef08a"/>
-              <path d="M126 108 v-22 a14 14 0 0 1 28 0 v22 z" fill="#6b21a8"/>
-              <circle cx="80" cy="52" r="14" fill="rgba(254,240,138,0.35)"/>
-              <circle cx="204" cy="56" r="10" fill="rgba(255,255,255,0.28)"/>
-              <rect x="86" y="108" width="108" height="8" rx="4" fill="#fae8ff"/>
-            </svg>`
-        },
-        {
-          id: 'nature-lab',
-          title: 'Phòng Thí Nghiệm Tự Nhiên',
-          category: 'nature',
-          categoryLabel: 'Tự nhiên & Sinh học',
-          icon: '🌿',
-          status: 'coming_soon',
-          url: 'tu_nhien.html',
-          gradient: 'from-green-600 via-emerald-500 to-lime-500',
-          badgeColor: 'bg-white/90 text-slate-800',
-          desc: 'Quan sát vòng tuần hoàn nước tạo ra mưa, hạt mầm nảy nở nhờ ánh nắng quang hợp và hệ sinh thái rừng xanh kỳ thú.',
-          tags: ['Vòng tuần hoàn nước', 'Cây xanh', 'Hệ sinh thái'],
-          highlights: [
-            'Tự điều chỉnh nắng và gió để tạo mây, mưa và dòng sông',
-            'Xem lá cây tạo ra khí Oxy khi có ánh sáng Mặt Trời',
-            'Khám phá chuỗi thức ăn cân bằng trong thiên nhiên'
-          ],
-          svgArt: `
-            <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
-              <circle cx="212" cy="36" r="16" fill="#fef08a"/>
-              <path d="M72 48 a16 14 0 0 1 30 -4 a14 12 0 0 1 20 10 h-52 a10 10 0 0 1 2 -6 z" fill="#ffffff" opacity="0.9"/>
-              <line x1="84" y1="62" x2="80" y2="74" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"/>
-              <line x1="100" y1="62" x2="96" y2="74" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"/>
-              <path d="M140 120 v-44" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
-              <ellipse cx="122" cy="86" rx="18" ry="10" transform="rotate(-25 122 86)" fill="#bbf7d0"/>
-              <ellipse cx="158" cy="80" rx="18" ry="10" transform="rotate(25 158 80)" fill="#86efac"/>
-              <circle cx="140" cy="60" r="16" fill="#dcfce7"/>
-              <ellipse cx="140" cy="126" rx="76" ry="14" fill="#15803d" opacity="0.6"/>
-            </svg>`
-        },
-        {
-          id: 'physics-play',
-          title: 'Xưởng Vật Lý Vui Nhộn',
+          id: 'wonder-physics-lab',
+          title: 'Phòng Thí Nghiệm Kỳ Diệu',
           category: 'physics',
-          categoryLabel: 'Vật lý & Phát minh',
-          icon: '⚡',
-          status: 'coming_soon',
-          url: 'vat_ly.html',
-          gradient: 'from-blue-600 via-sky-500 to-indigo-500',
-          badgeColor: 'bg-white/90 text-slate-800',
-          desc: 'Tự tay chơi với lăng kính tách cầu vồng 7 sắc, nam châm hút đẩy, đòn bẩy nâng vật nặng và mạch điện phát sáng an toàn.',
-          tags: ['Cầu vồng', 'Nam châm', 'Mạch điện'],
-          highlights: [
-            'Chiếu tia sáng trắng qua lăng kính thủy tinh tạo cầu vồng',
-            'Thử nghiệm cực Bắc – Nam của nam châm và từ trường',
-            'Ghép pin, công tắc và bóng đèn để hiểu dòng điện'
-          ],
+          categoryLabel: 'Vật lý & Thí nghiệm',
+          icon: '🔬',
+          url: 'wonder-physics-lab.html',
+          gradient: 'from-blue-600 via-cyan-500 to-indigo-500',
+          badgeText: '✅ Sẵn sàng chơi',
+          badgeColor: 'bg-emerald-400 text-slate-950',
+          desc: 'Tự tay làm 6 thí nghiệm vật lý 2.5D cùng Kính X-Quang: thả rơi chân không, chìm hay nổi, lăng kính cầu vồng, sóng âm dây đàn, 3 thể của nước & thắp sáng bóng đèn.',
+          tags: ['6 Thí nghiệm', 'Kính X-Quang', 'Sưu tầm Sticker', '2.5D'],
           svgArt: `
             <svg viewBox="0 0 280 150" class="w-full h-full" aria-hidden="true">
-              <line x1="32" y1="86" x2="112" y2="72" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+              <!-- Tia sáng trắng đi vào lăng kính -->
+              <line x1="26" y1="86" x2="112" y2="72" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+              <!-- Lăng kính thủy tinh -->
               <polygon points="140,34 102,110 178,110" fill="rgba(255,255,255,0.22)" stroke="#e0f2fe" stroke-width="3"/>
-              <line x1="162" y1="70" x2="246" y2="52" stroke="#ef4444" stroke-width="3.5"/>
-              <line x1="164" y1="74" x2="246" y2="64" stroke="#f59e0b" stroke-width="3.5"/>
-              <line x1="166" y1="78" x2="246" y2="76" stroke="#fde047" stroke-width="3.5"/>
-              <line x1="168" y1="82" x2="246" y2="88" stroke="#4ade80" stroke-width="3.5"/>
-              <line x1="170" y1="86" x2="246" y2="100" stroke="#38bdf8" stroke-width="3.5"/>
-              <line x1="172" y1="90" x2="246" y2="112" stroke="#a855f7" stroke-width="3.5"/>
+              <!-- Dải cầu vồng 6 màu -->
+              <line x1="162" y1="70" x2="250" y2="48" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="164" y1="74" x2="250" y2="60" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="166" y1="78" x2="250" y2="72" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="168" y1="82" x2="250" y2="84" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="170" y1="86" x2="250" y2="96" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="172" y1="90" x2="250" y2="108" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- Hạt nguyên tử & kính X-Quang trang trí -->
+              <circle cx="56" cy="40" r="14" fill="none" stroke="rgba(224,242,254,0.45)" stroke-width="2" stroke-dasharray="4 3"/>
+              <circle cx="56" cy="40" r="4" fill="#fef08a"/>
+              <circle cx="222" cy="26" r="3" fill="#ffffff" opacity="0.8"/>
+              <circle cx="72" cy="122" r="2.5" fill="#bae6fd" opacity="0.8"/>
             </svg>`
         }
       ];
@@ -661,13 +464,8 @@
         emptyState.classList.add('hidden');
 
         filtered.forEach(mod => {
-          const isReady = mod.status === 'ready';
           const card = document.createElement('article');
-          card.className = `module-card group cursor-pointer rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border ${
-            isReady
-              ? 'border-sky-300 dark:border-sky-500/50 shadow-lg shadow-sky-500/10'
-              : 'border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-lg'
-          } flex flex-col`;
+          card.className = 'module-card group cursor-pointer rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-500/50 shadow-lg shadow-sky-500/10 flex flex-col';
 
           card.innerHTML = `
             <!-- Ảnh minh họa SVG theo chủ đề -->
@@ -677,7 +475,7 @@
               </div>
               <div class="absolute top-3 left-3 flex items-center gap-1.5">
                 <span class="text-[11px] font-black px-2.5 py-1 rounded-full ${mod.badgeColor} shadow-sm">
-                  ${isReady ? '✅ Sẵn sàng chơi' : '🚧 Sắp ra mắt'}
+                  ${mod.badgeText}
                 </span>
               </div>
               <div class="absolute top-3 right-3 w-10 h-10 rounded-2xl bg-black/25 backdrop-blur-sm border border-white/20 flex items-center justify-center text-xl">
@@ -704,22 +502,13 @@
 
               <!-- Nút hành động -->
               <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                ${
-                  isReady
-                    ? `<span class="text-sm font-black text-sky-600 dark:text-sky-400 flex items-center gap-1.5">🚀 Bắt đầu khám phá</span>
-                       <span class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-black shadow-md shadow-sky-500/30 group-hover:translate-x-0.5 transition-transform">▶</span>`
-                    : `<span class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">👀 Xem trước ý tưởng</span>
-                       <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 flex items-center justify-center font-bold">→</span>`
-                }
+                <span class="text-sm font-black text-sky-600 dark:text-sky-400 flex items-center gap-1.5">🚀 Bắt đầu khám phá</span>
+                <span class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-black shadow-md shadow-sky-500/30 group-hover:translate-x-0.5 transition-transform">▶</span>
               </div>
             </div>
           `;
 
-          card.addEventListener('click', () => {
-            if (isReady) openGamePlayer(mod);
-            else openPreviewModal(mod);
-          });
-
+          card.addEventListener('click', () => openGamePlayer(mod));
           modulesGrid.appendChild(card);
         });
       }
@@ -760,51 +549,15 @@
         }
       });
 
-      /* ---------------------------------------------------------
-         6. MỞ HỘP THOẠI XEM TRƯỚC CHỦ ĐỀ SẮP RA MẮT
-         --------------------------------------------------------- */
-      const previewModal = document.getElementById('previewModal');
-      const previewBanner = document.getElementById('previewBanner');
-      const previewIcon = document.getElementById('previewIcon');
-      const previewTitle = document.getElementById('previewTitle');
-      const previewDesc = document.getElementById('previewDesc');
-      const previewHighlights = document.getElementById('previewHighlights');
-      const previewFileHint = document.getElementById('previewFileHint');
-
-      function openPreviewModal(mod) {
-        playUiPop(560);
-        previewBanner.className = `p-6 text-white relative bg-gradient-to-br ${mod.gradient}`;
-        previewIcon.textContent = mod.icon;
-        previewTitle.textContent = mod.title;
-        previewDesc.textContent = mod.desc;
-        previewFileHint.textContent = mod.url;
-        previewHighlights.innerHTML = mod.highlights
-          .map(h => `<li class="flex items-start gap-2"><span class="text-emerald-500">✔</span><span>${h}</span></li>`)
-          .join('');
-        previewModal.classList.remove('hidden');
-      }
-
-      function closePreviewModal() {
-        playUiPop(460);
-        previewModal.classList.add('hidden');
-      }
-
-      document.getElementById('btnClosePreview').addEventListener('click', closePreviewModal);
-      document.getElementById('btnPreviewOk').addEventListener('click', closePreviewModal);
-      previewModal.addEventListener('click', (e) => {
-        if (e.target === previewModal) closePreviewModal();
-      });
-
-      // Phím ESC để đóng modal nhanh
+      // Phím ESC để đóng khung chơi game nhanh
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (!playerModal.classList.contains('hidden')) closeGamePlayer();
-          if (!previewModal.classList.contains('hidden')) closePreviewModal();
+        if (e.key === 'Escape' && !playerModal.classList.contains('hidden')) {
+          closeGamePlayer();
         }
       });
 
       /* ---------------------------------------------------------
-         7. SỰ KIỆN TÌM KIẾM, CHẾ ĐỘ SÁNG/TỐI & NÚT HERO
+         6. SỰ KIỆN TÌM KIẾM & CHẾ ĐỘ SÁNG/TỐI
          --------------------------------------------------------- */
       searchInput.addEventListener('input', () => {
         searchQuery = searchInput.value;
@@ -818,11 +571,6 @@
         playUiPop(520);
         renderCategories();
         renderModules();
-      });
-
-      document.getElementById('btnHeroLaunchSolar').addEventListener('click', () => {
-        const solarMod = DISCOVERY_MODULES.find(m => m.id === 'solar-system');
-        if (solarMod) openGamePlayer(solarMod);
       });
 
       // Nút đổi giao diện Sáng / Tối
